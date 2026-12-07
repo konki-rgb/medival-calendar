@@ -1113,7 +1113,7 @@
 
     function syncToCloud() {
         if (!authToken) return;
-        setCloudStatus('Сохранение...', '#fd7e14');
+        setCloudStatus('⏳...', '#fd7e14');
         clearTimeout(syncTimer);
         syncTimer = setTimeout(async () => {
             try {
@@ -1149,7 +1149,7 @@
 
     async function loadFromCloud() {
         if (!authToken) return false;
-        setCloudStatus('Загрузка...', '#fd7e14');
+        setCloudStatus('✓ Облако', '#28a745');
         try {
             const res = await fetch(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=data`, {
                 headers: getAuthHeaders()
