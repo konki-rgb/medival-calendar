@@ -1301,7 +1301,7 @@
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
             const authOverlay = document.getElementById('authOverlay');
-            if (authOverlay && authOverlay.offsetParent !== null) {
+            if (authOverlay && getComputedStyle(authOverlay).display !== 'none') {
                 e.preventDefault();
                 handleLogin(e);
             }
@@ -1311,7 +1311,7 @@
     window.addEventListener('load', function() {
         const authOverlay = document.getElementById('authOverlay');
         const loginBtn = document.getElementById('loginBtn');
-        if (authOverlay && authOverlay.offsetParent !== null && loginBtn) {
+        if (authOverlay && getComputedStyle(authOverlay).display !== 'none' && loginBtn) {
             loginBtn.focus();
         }
     });
