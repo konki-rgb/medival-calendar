@@ -787,6 +787,8 @@
             
 
             <span class="cloud-status" id="cloudStatus" title="Статус синхронизации с облаком">✓ В облаке</span>
+           <button type="button" class="btn-ui btn-neutral" onclick="changeUserPassword()" title="Сменить мой пароль" style="padding: 0 8px;">🔑</button>
+
             <button type="button" class="btn-ui btn-neutral" onclick="handleLogout()" title="Выйти из аккаунта" style="padding: 0 8px;">Выйти</button>
 
         </div>
@@ -1236,6 +1238,33 @@
         authToken = null;
         localStorage.removeItem('sb_access_token');
         location.reload();
+    }
+    async function changeUserPassword() {
+        const newPassword = prompt('Введите новый пароль (минимум 6 символов):');
+        if (!newPassword) return;
+        if (newPassword.length < 6) {
+            alert('Пароль должен содержать минимум 6 символов.');
+            return;
+        }
+
+        try {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+                method: 'PUT',
+                headers: getAuthHeaders({
+                    'Content-Type': 'application/json'
+                }),
+                body: JSON.stringify({ password: newPassword })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.message || err.msg || 'Не удалось обновить пароль');
+            }
+
+            alert('Пароль успешно изменён! При следующем входе используйте новый пароль.');
+        } catch (err) {
+            alert('Ошибка: ' + err.message);
+        }
     }
 
     // Проверка сохранённого входа при открытии страницы
