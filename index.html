@@ -758,6 +758,23 @@
     .events-actions-right {
         margin-left: auto !important;
     }
+   /* Растягиваем содержимое вкладки на всю ширину белой панели (1440px) */
+    .tab-pane,
+    .tab-pane.active,
+    .panel-card,
+    #scheduleControls {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+    .events-actions-row {
+        width: 100% !important;
+        display: flex !important;
+        justify-content: space-between !important;
+    }
+    .events-actions-right {
+        margin-left: auto !important;
+    }
 </style>
 </head>
 <body>
@@ -1280,6 +1297,24 @@
         localStorage.removeItem('sb_access_token');
         location.reload();
     }
+   // --- ВХОД ПО ENTER В ЛЮБОМ МЕСТЕ ОКНА АВТОРИЗАЦИИ (ВКЛЮЧАЯ АВТОЗАПОЛНЕНИЕ) ---
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const authOverlay = document.getElementById('authOverlay');
+            if (authOverlay && authOverlay.offsetParent !== null) {
+                e.preventDefault();
+                handleLogin(e);
+            }
+        }
+    });
+
+    window.addEventListener('load', function() {
+        const authOverlay = document.getElementById('authOverlay');
+        const loginBtn = document.getElementById('loginBtn');
+        if (authOverlay && authOverlay.offsetParent !== null && loginBtn) {
+            loginBtn.focus();
+        }
+    });
 
     async function changeUserPassword() {
         const newPassword = prompt('Введите новый пароль (минимум 6 символов):');
