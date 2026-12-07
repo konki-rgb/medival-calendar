@@ -1297,13 +1297,28 @@
         localStorage.removeItem('sb_access_token');
         location.reload();
     }
-   // --- ВХОД ПО ENTER В ЛЮБОМ МЕСТЕ ОКНА АВТОРИЗАЦИИ (ВКЛЮЧАЯ АВТОЗАПОЛНЕНИЕ) ---
+   // --- ВХОД И РЕДАКТИРОВАНИЕ ПО ENTER / ESC ---
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-            const authOverlay = document.getElementById('authOverlay');
-            if (authOverlay && getComputedStyle(authOverlay).display !== 'none') {
+        // 1. Вход на сайт по Enter
+        const authOverlay = document.getElementById('authOverlay');
+        if (authOverlay && getComputedStyle(authOverlay).display !== 'none') {
+            if (e.key === 'Enter') {
                 e.preventDefault();
                 handleLogin(e);
+            }
+            return;
+        }
+
+        // 2. Окно редактирования события (Enter — сохранить, Esc — закрыть)
+        const modal = document.getElementById('editModal');
+        if (modal && getComputedStyle(modal).display !== 'none') {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const saveBtn = modal.querySelector('.btn-primary, .btn-accent, button[onclick*="save"]');
+                if (saveBtn) saveBtn.click();
+            } else if (e.key === 'Escape') {
+                const closeBtn = modal.querySelector('.btn-neutral, button[onclick*="close"]');
+                if (closeBtn) closeBtn.click();
             }
         }
     });
