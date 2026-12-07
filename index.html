@@ -211,7 +211,11 @@
         gap: 4px;
     }
 
-    /* Разнесение кнопок в управлении событиями */
+   #scheduleControls input[type="text"],
+    #scheduleControls select {
+        max-width: 145px;
+    }
+
     .events-actions-row {
         width: 100%;
         display: flex;
@@ -222,12 +226,17 @@
         gap: 12px;
         flex-wrap: wrap;
     }
-    .events-actions-left,
-    .events-actions-right {
+    .events-actions-left {
         display: flex;
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
+    }
+    .events-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
     }
 /* --- КОМПАКТНАЯ ПАНЕЛЬ СО ВКЛАДКАМИ --- */
     .workspace-toolbar {
