@@ -231,12 +231,12 @@
     }
 /* --- КОМПАКТНАЯ ПАНЕЛЬ СО ВКЛАДКАМИ --- */
     .workspace-toolbar {
-        max-width: 1200px;
-        margin: 0 auto 16px auto;
+        width: 98%;
+        max-width: 1440px; /* Шире самого календаря (1200px), чтобы все кнопки входили с запасом */
+        margin: 0 auto 18px auto;
         background: #fff;
-        border-radius: 10px;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.07);
-        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
         overflow: hidden;
     }
     .toolbar-nav {
@@ -785,7 +785,9 @@
             <input type="file" id="importBackupInput" accept=".json" style="display: none;" onchange="importBackup(this)">
 
             <span class="cloud-status" id="cloudStatus" title="Статус синхронизации с облаком">✓ Облако</span>
-            <button type="button" class="btn-ui btn-neutral" onclick="changeUserPassword()" title="Сменить мой пароль" style="padding: 0 8px;">🔑</button>
+            <button type="button" class="btn-ui btn-neutral" onclick="changeUserPassword()" title="Сменить мой пароль" style="padding: 0 8px;">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+</button>
             <button type="button" class="btn-ui btn-neutral" onclick="handleLogout()" title="Выйти из аккаунта" style="padding: 0 8px;">Выйти</button>
 
 
