@@ -9,7 +9,6 @@
      var host = ['cdnjs', 'cloudflare', 'com'].join('.');
      var base = 'https://' + host + '/ajax/libs/';
      document.write('<scr' + 'ipt src="' + base + 'html2canvas/1.4.1/html2canvas.min.js"><\/scr' + 'ipt>');
-     document.write('<scr' + 'ipt src="' + base + 'supabase-js/2.49.1/supabase.min.js"><\/scr' + 'ipt>');
    })();
  </script>
 
@@ -1027,14 +1026,24 @@
     let events = JSON.parse(localStorage.getItem('calendarEvents')) || [];
     let birthdays = JSON.parse(localStorage.getItem('calendarBirthdays')) || [];
     let calendarMode = 'schedule'; // 'schedule' или 'birthdays'
-// --- ПОДКЛЮЧЕНИЕ SUPABASE (ОБЛАЧНАЯ БАЗА И АВТОРИЗАЦИЯ) ---
+// --- АВТОНОМНОЕ ПОДКЛЮЧЕНИЕ К SUPABASE (БЕЗ ВНЕШНИХ БИБЛИОТЕК) ---
     const SUPABASE_URL = 'https://fdpjvuvugtaisssuevow.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_S78F_RV4z-z6DvkjsBHCFg_8T6kAU1k';
-    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let cloudHeaderSettings = {}; // Храним настройки шапок из облака
+    let authToken = localStorage.getItem('sb_access_token') || null;
+    let cloudHeaderSettings = {};
 
-    // Переопределяем функции работы с настройками шапки под облако
+    function getAuthHeaders(extra = {}) {
+        const headers = {
+            'apikey': SUPABASE_KEY,
+            ...extra
+        };
+        if (authToken) {
+            headers['Authorization'] = 'Bearer ' + authToken;
+        }
+        return headers;
+    }
+
     function getHeaderSettingsMap() {
         return cloudHeaderSettings;
     }
@@ -1048,7 +1057,7 @@
         syncToCloud();
     }
 
-    // Загрузка фона шапки напрямую в Supabase Storage (bucket: calendar-images)
+    // Загрузка фона шапки в облачное хранилище Supabase Storage
     async function uploadBackground(input) {
         const file = input.files[0];
         if (!file) return;
@@ -1057,18 +1066,23 @@
         try {
             const ext = file.name.split('.').pop() || 'jpg';
             const fileName = `${getMonthKey()}_${Date.now()}.${ext}`;
+            const uploadUrl = `${SUPABASE_URL}/storage/v1/object/calendar-images/${fileName}`;
 
-            const { error: uploadError } = await sbClient.storage
-                .from('calendar-images')
-                .upload(fileName, file, { upsert: true });
+            const res = await fetch(uploadUrl, {
+                method: 'POST',
+                headers: getAuthHeaders({
+                    'Content-Type': file.type || 'image/jpeg',
+                    'x-upsert': 'true'
+                }),
+                body: file
+            });
 
-            if (uploadError) throw uploadError;
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || 'Ошибка загрузки файла');
+            }
 
-            const { data: publicData } = sbClient.storage
-                .from('calendar-images')
-                .getPublicUrl(fileName);
-
-            const publicUrl = publicData.publicUrl;
+            const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/calendar-images/${fileName}`;
             applyHeaderImage(publicUrl);
             saveMonthHeaderSetting('bgImage', publicUrl);
         } catch (err) {
@@ -1079,7 +1093,7 @@
         input.value = '';
     }
 
-    // Перехватываем сохранение в localStorage и автоматически дублируем в облако
+    // Перехватываем localStorage и дублируем в облако
     let syncTimer = null;
     const origSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = function(key, val) {
@@ -1098,60 +1112,80 @@
     }
 
     function syncToCloud() {
+        if (!authToken) return;
         setCloudStatus('Сохранение...', '#fd7e14');
         clearTimeout(syncTimer);
         syncTimer = setTimeout(async () => {
-            const payload = {
-                events: events,
-                birthdays: birthdays,
-                addresses: addresses,
-                directions: directions,
-                headerByMonth: cloudHeaderSettings
-            };
-            const { error } = await sbClient
-                .from('calendar_store')
-                .upsert({ id: 'main', data: payload, updated_at: new Date().toISOString() });
+            try {
+                const payload = {
+                    events: events,
+                    birthdays: birthdays,
+                    addresses: addresses,
+                    directions: directions,
+                    headerByMonth: cloudHeaderSettings
+                };
 
-            if (error) {
-                console.error('Ошибка синхронизации:', error);
-                setCloudStatus('Ошибка сети', '#dc3545');
-            } else {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/calendar_store?on_conflict=id`, {
+                    method: 'POST',
+                    headers: getAuthHeaders({
+                        'Content-Type': 'application/json',
+                        'Prefer': 'resolution=merge-duplicates'
+                    }),
+                    body: JSON.stringify({
+                        id: 'main',
+                        data: payload,
+                        updated_at: new Date().toISOString()
+                    })
+                });
+
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 setCloudStatus('✓ В облаке', '#28a745');
+            } catch (err) {
+                console.error('Ошибка синхронизации:', err);
+                setCloudStatus('Ошибка сети', '#dc3545');
             }
         }, 500);
     }
 
     async function loadFromCloud() {
+        if (!authToken) return false;
         setCloudStatus('Загрузка...', '#fd7e14');
-        const { data, error } = await sbClient
-            .from('calendar_store')
-            .select('data')
-            .eq('id', 'main')
-            .single();
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=data`, {
+                headers: getAuthHeaders()
+            });
 
-        if (error) {
-            console.error(error);
+            if (res.status === 401 || res.status === 403) {
+                authToken = null;
+                localStorage.removeItem('sb_access_token');
+                return false;
+            }
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            const rows = await res.json();
+            if (rows && rows.length > 0 && rows[0].data) {
+                const d = rows[0].data;
+                if (Array.isArray(d.events)) events = d.events;
+                if (Array.isArray(d.birthdays)) birthdays = d.birthdays;
+                if (Array.isArray(d.addresses) && d.addresses.length > 0) addresses = d.addresses;
+                if (Array.isArray(d.directions) && d.directions.length > 0) directions = d.directions;
+                if (d.headerByMonth) cloudHeaderSettings = d.headerByMonth;
+
+                renderDirections();
+                renderAddresses();
+                renderCalendar();
+                loadHeaderSettings();
+            }
+            setCloudStatus('✓ В облаке', '#28a745');
+            return true;
+        } catch (err) {
+            console.error(err);
             setCloudStatus('Ошибка загрузки', '#dc3545');
-            return;
+            return false;
         }
-
-        if (data && data.data) {
-            const d = data.data;
-            if (Array.isArray(d.events)) events = d.events;
-            if (Array.isArray(d.birthdays)) birthdays = d.birthdays;
-            if (Array.isArray(d.addresses) && d.addresses.length > 0) addresses = d.addresses;
-            if (Array.isArray(d.directions) && d.directions.length > 0) directions = d.directions;
-            if (d.headerByMonth) cloudHeaderSettings = d.headerByMonth;
-
-            renderDirections();
-            renderAddresses();
-            renderCalendar();
-            loadHeaderSettings();
-        }
-        setCloudStatus('✓ В облаке', '#28a745');
     }
 
-    // Авторизация: вход, выход и проверка активной сессии
+    // Вход по email и паролю напрямую через Supabase Auth API
     async function handleLogin(e) {
         e.preventDefault();
         const email = document.getElementById('loginEmail').value.trim();
@@ -1163,30 +1197,48 @@
         btn.disabled = true;
         btn.textContent = 'Вход...';
 
-        const { error } = await sbClient.auth.signInWithPassword({ email, password });
-        btn.disabled = false;
-        btn.textContent = 'Войти';
+        try {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email, password })
+            });
 
-        if (error) {
-            errBox.textContent = 'Неверный email или пароль';
-            return;
+            const data = await res.json();
+            if (!res.ok || !data.access_token) {
+                throw new Error(data.error_description || data.msg || 'Неверный email или пароль');
+            }
+
+            authToken = data.access_token;
+            origSetItem('sb_access_token', authToken);
+
+            document.getElementById('authOverlay').style.display = 'none';
+            await loadFromCloud();
+        } catch (err) {
+            console.error('Ошибка входа:', err);
+            errBox.textContent = err.message;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Войти';
         }
-
-        document.getElementById('authOverlay').style.display = 'none';
-        await loadFromCloud();
     }
 
-    async function handleLogout() {
-        await sbClient.auth.signOut();
+    function handleLogout() {
+        authToken = null;
+        localStorage.removeItem('sb_access_token');
         location.reload();
     }
 
-    // Проверяем при открытии страницы, вошёл ли уже администратор
+    // Проверка сохранённого входа при открытии страницы
     (async function checkAuthSession() {
-        const { data } = await sbClient.auth.getSession();
-        if (data && data.session) {
-            document.getElementById('authOverlay').style.display = 'none';
-            await loadFromCloud();
+        if (authToken) {
+            const ok = await loadFromCloud();
+            if (ok) {
+                document.getElementById('authOverlay').style.display = 'none';
+            }
         }
     })();
 // --- ИСТОРИЯ ДЕЙСТВИЙ (ОТМЕНА CTRL+Z) ---
