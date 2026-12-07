@@ -2823,6 +2823,23 @@
             alert('Не удалось распознать строки. Начинайте каждую строку с числа месяца, например: 15 Анна Иванова');
         }
     }
+   // --- СОХРАНЕНИЕ ПО ENTER В ОКНЕ РЕДАКТИРОВАНИЯ СОБЫТИЯ ---
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const modal = document.getElementById('editModal');
+            // Проверяем, что модальное окно редактирования сейчас открыто
+            if (modal && modal.style.display === 'flex') {
+                e.preventDefault();
+                saveEditedEvent();
+            }
+        }
+    });
+   if (e.key === 'Escape') {
+            const modal = document.getElementById('editModal');
+            if (modal && modal.style.display === 'flex') {
+                closeEditModal();
+            }
+        }
 // ИНИЦИАЛИЗАЦИЯ
     initSelectors();
     renderDirections();
