@@ -4,14 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Редактор календаря Медиваль</title>
-<link id="dynamicFavicon" rel="icon" type="image/png" href="">
 <script>
-  (function() {
-    var cdn = 'https://' + 'https://cloudflare.com';
-    document.write('<scr' + 'ipt src="' + cdn + 'html2canvas/1.4.1/html2canvas.min.js"><\/scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="' + cdn + 'supabase/2.49.1/supabase.min.js"><\/scr' + 'ipt>');
-  })();
+      (function() {
+        var host = ['cdnjs', 'cloudflare', 'com'].join('.');
+        var base = 'https://' + host + '/ajax/libs/';
+        document.write('<scr' + 'ipt src="' + base + 'html2canvas/1.4.1/html2canvas.min.js"><\/scr' + 'ipt>');
+        document.write('<scr' + 'ipt src="' + base + 'supabase/2.49.1/supabase.min.js"><\/scr' + 'ipt>');
+      })();
 </script>
+
+<link id="dynamicFavicon" rel="icon" type="image/png" href="">
+
 <style>
     body {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
