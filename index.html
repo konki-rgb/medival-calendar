@@ -1028,7 +1028,7 @@
     let calendarMode = 'schedule'; // 'schedule' или 'birthdays'
 // --- АВТОНОМНОЕ ПОДКЛЮЧЕНИЕ К SUPABASE (БЕЗ ВНЕШНИХ БИБЛИОТЕК) ---
     const SUPABASE_URL = 'https://fdpjvuvugtaisssuevow.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_S78F_RV4z-z6DvkjsBHCFg_8T6kAU1k';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkcGp2dXZ1Z3RhaXNzc3Vldm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDA2MjcsImV4cCI6MjExMjE3NjYyN30.1pHE_Lq2hIhu28x0IuPmcfaaNuXMz94v8zbCFmySqks';
 
     let authToken = localStorage.getItem('sb_access_token') || null;
     let cloudHeaderSettings = {};
@@ -1183,6 +1183,13 @@
             setCloudStatus('Ошибка загрузки', '#dc3545');
             return false;
         }
+                   if (res.status === 401 || res.status === 403) {
+                authToken = null;
+                localStorage.removeItem('sb_access_token');
+                setCloudStatus('Войдите снова', '#dc3545');
+                return false;
+            }
+
     }
 
     // Вход по email и паролю напрямую через Supabase Auth API
