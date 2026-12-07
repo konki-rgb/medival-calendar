@@ -796,57 +796,66 @@
 
     <!-- ВКЛАДКА 1: СОБЫТИЯ ИЛИ ДНИ РОЖДЕНИЯ -->
     <div class="tab-pane active" id="tab-events">
-        <!-- Поля для обычного расписания -->
-        <div class="panel-card" id="scheduleControls">
-            <!-- Первая строчка: все основные поля включая Адрес -->
-            <div class="panel-group">
-                <label>Направление:</label>
-                <select id="eventType"></select>
-            </div>
-            <div class="panel-group">
-                <label>Название:</label>
-                <input type="text" id="eventName" placeholder="Например: Сабля" style="width: 150px;">
-            </div>
-            <div class="panel-group">
-                <label>Время:</label>
-                <input type="time" id="eventTime" value="19:00">
-            </div>
-            <div class="panel-group">
-                <label>Адрес:</label>
-                <select id="eventAddress" style="max-width: 160px;"></select>
-            </div>
+        <div class="panel-card">
+            
 
-            <!-- Вторая строчка: слева дни/добавление, справа Отменить и Очистить месяц -->
-            <div class="events-actions-row" style="width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; padding-top: 8px; border-top: 1px solid #f0f2f5;">
-                <div class="events-actions-left" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <div class="panel-group">
-                        <label>Когда:</label>
-                        <select id="repeatMode" onchange="toggleDateInputs()">
-                            <option value="single">Одно число</option>
-                            <option value="weekly">По дням недели</option>
-                        </select>
-                        <input type="number" id="singleDayInput" min="1" max="31" value="1" style="width: 56px;">
-                        <div class="weekdays-selector" id="weekdaysSelector" style="display: none;">
-                            <label><input type="checkbox" value="1">Пн</label>
-                            <label><input type="checkbox" value="2">Вт</label>
-                            <label><input type="checkbox" value="3">Ср</label>
-                            <label><input type="checkbox" value="4">Чт</label>
-                            <label><input type="checkbox" value="5">Пт</label>
-                            <label><input type="checkbox" value="6">Сб</label>
-                            <label><input type="checkbox" value="0">Вс</label>
-                        </div>
+            <!-- БЛОК ДЛЯ РЕЖИМА "РАСПИСАНИЕ" -->
+            <div id="scheduleControls" style="display: contents;">
+                <div class="panel-group">
+                    <div class="radio-inline">
+                        <label><input type="radio" name="dateMode" value="specific" onchange="toggleDateMode()"> Дата</label>
+                        <label><input type="radio" name="dateMode" value="weekday" checked onchange="toggleDateMode()"> День недели</label>
                     </div>
-                    <button type="button" class="btn-ui btn-primary" onclick="addEvent()">Добавить +</button>
-                    <button type="button" class="btn-ui btn-neutral" onclick="copyToNextMonth()">Скопировать в след. месяц</button>
                 </div>
 
-                <!-- Правая группа: прижата строго вправо -->
-                <div class="events-actions-right" style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
-                    <button type="button" class="btn-ui btn-neutral" id="undoBtn" onclick="undoLastAction()" disabled title="Отменить последнее действие (Ctrl+Z)">↶ Отменить</button>
-                    <button type="button" class="btn-ui btn-danger-outline" onclick="clearMonthEvents()">Очистить месяц</button>
+                <div class="panel-group" id="specificDateGroup" style="display: none;">
+                    <label>Число:</label>
+                    <input type="number" id="dayInput" min="1" max="31" value="1" style="width: 65px;">
+                </div>
+
+                <div class="panel-group" id="weekdayGroup" style="display: flex;">
+                    <select id="weekdayInput">
+                        <option value="1">Понедельник</option>
+                        <option value="2">Вторник</option>
+                        <option value="3">Среда</option>
+                        <option value="4">Четверг</option>
+                        <option value="5">Пятница</option>
+                        <option value="6">Суббота</option>
+                        <option value="0">Воскресенье</option>
+                    </select>
+                </div>
+
+                <div class="panel-group">
+                    <label>Время:</label>
+                    <input type="text" id="timeInput" placeholder="19:00" value="19:00" style="width: 72px;">
+                </div>
+
+                <div class="panel-group">
+                    <label>Направление:</label>
+                    <select id="typeInput" onchange="autoFillName()"></select>
+                </div>
+
+                <div class="panel-group">
+                    <label>Название:</label>
+                    <input type="text" id="nameInput" placeholder="Балфолк ст.гр." value="Балфолк ст.гр." style="width: 170px;">
+                </div>
+
+                <div class="panel-group">
+                    <label>Адрес:</label>
+                    <select id="addressInput" style="max-width: 190px;"></select>
+                </div>
+
+                <div class="events-actions-row">
+                    <div class="events-actions-left">
+                        <button type="button" class="btn-ui btn-primary" onclick="addEvent()">Добавить +</button>
+                        <button type="button" class="btn-ui btn-neutral" onclick="copyToNextMonth()">Скопировать на след. месяц →</button>
+                    </div>
+                    <div class="events-actions-right">
+                        <button type="button" class="btn-ui btn-neutral" id="undoBtn" onclick="undoLastAction()" disabled title="Отменить последнее действие (Ctrl+Z)">↶ Отменить</button>
+                        <button type="button" class="btn-ui btn-danger-outline" onclick="clearMonthEvents()">Очистить месяц</button>
+                    </div>
                 </div>
             </div>
-     
 
             <!-- БЛОК ДЛЯ РЕЖИМА "ДНИ РОЖДЕНИЯ" -->
             <div id="birthdayControls" style="display: none; align-items: center; gap: 12px 16px; flex-wrap: wrap;">
@@ -866,7 +875,7 @@
             </div>
         </div>
     </div>
-</div>
+
     <!-- ВКЛАДКА 2: ШАПКА -->
     <div class="tab-pane" id="tab-header">
         <div class="panel-card">
@@ -2846,25 +2855,13 @@
    // --- СОХРАНЕНИЕ ПО ENTER И ЗАКРЫТИЕ ПО ESCAPE В ОКНЕ РЕДАКТИРОВАНИЯ ---
     document.addEventListener('keydown', function(e) {
         const modal = document.getElementById('editModal');
-        // Проверяем, действительно ли окно сейчас видно на экране
-        if (!modal || modal.offsetParent === null) return;
+        if (!modal || modal.style.display !== 'flex') return;
 
         if (e.key === 'Enter') {
             e.preventDefault();
-            // Нажимаем кнопку «Сохранить» внутри самого модального окна (сработает при любом названии функции)
-            const saveBtn = modal.querySelector('.btn-primary, .btn-accent, button[onclick*="save"]');
-            if (saveBtn) {
-                saveBtn.click();
-            } else if (typeof saveEditedEvent === 'function') {
-                saveEditedEvent();
-            }
+            saveEditedEvent();
         } else if (e.key === 'Escape') {
-            const closeBtn = modal.querySelector('.btn-neutral, button[onclick*="close"]');
-            if (closeBtn) {
-                closeBtn.click();
-            } else if (typeof closeEditModal === 'function') {
-                closeEditModal();
-            }
+            closeEditModal();
         }
     });
   
