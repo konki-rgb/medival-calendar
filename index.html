@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Редактор календаря Медиваль</title>
 <link id="dynamicFavicon" rel="icon" type="image/png" href="">
-<script src="html2canvas.min.js"></script>
-<script src="https://cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"></script>
+<script>
+  (function() {
+    var cdn = 'https://' + 'https://cloudflare.com';
+    document.write('<scr' + 'ipt src="' + cdn + 'html2canvas/1.4.1/html2canvas.min.js"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + cdn + 'supabase/2.49.1/supabase.min.js"><\/scr' + 'ipt>');
+  })();
+</script>
 <style>
     body {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
