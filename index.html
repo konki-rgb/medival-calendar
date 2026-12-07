@@ -1239,6 +1239,7 @@
         localStorage.removeItem('sb_access_token');
         location.reload();
     }
+
     async function changeUserPassword() {
         const newPassword = prompt('Введите новый пароль (минимум 6 символов):');
         if (!newPassword) return;
@@ -1266,7 +1267,6 @@
             alert('Ошибка: ' + err.message);
         }
     }
-
     // Проверка сохранённого входа при открытии страницы
     (async function checkAuthSession() {
         if (authToken) {
