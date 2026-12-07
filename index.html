@@ -743,6 +743,21 @@
         width: 100%;
         box-sizing: border-box;
     }
+   #tab-events,
+    #tab-events.active,
+    #scheduleControls,
+    .events-actions-row {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+    .events-actions-row {
+        display: flex !important;
+        justify-content: space-between !important;
+    }
+    .events-actions-right {
+        margin-left: auto !important;
+    }
 </style>
 </head>
 <body>
@@ -751,8 +766,8 @@
     <form class="auth-card" onsubmit="handleLogin(event)">
         <h2>Календарь Медиваль</h2>
         <p>Вход для администраторов</p>
-        <input type="email" id="loginEmail" placeholder="Email администратора" required>
-        <input type="password" id="loginPassword" placeholder="Пароль" required>
+        <input type="email" id="loginEmail" placeholder="Email администратора" required onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleLogin(event); }">
+        <input type="password" id="loginPassword" placeholder="Пароль" required onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleLogin(event); }">
         <div class="auth-error" id="loginError"></div>
         <button type="submit" class="btn-ui btn-primary" id="loginBtn" style="height: 40px; font-size: 1em;">Войти</button>
     </form>
@@ -1221,7 +1236,7 @@
 
     // Вход по email и паролю напрямую через Supabase Auth API
     async function handleLogin(e) {
-        e.preventDefault();
+        if (e) e.preventDefault();
         const email = document.getElementById('loginEmail').value.trim();
         const password = document.getElementById('loginPassword').value;
         const errBox = document.getElementById('loginError');
