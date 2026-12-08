@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Редактор календаря Медиваль</title>
+<link href="https://googleapis.com" rel="stylesheet">
 <script>
    (function() {
      var host = ['cdnjs', 'cloudflare', 'com'].join('.');
@@ -964,7 +965,20 @@
                 <span id="logoScaleValue" style="min-width: 36px;">2.6x</span>
                 <button type="button" class="btn-ui btn-neutral" onclick="resetLogoPosition()" title="Вернуть логотип в исходное положение">По центру</button>
             </div>
-
+            <div class="panel-group">
+                <label>Заголовок:</label>
+                <input type="color" id="titleColorPicker" value="#ffffff" oninput="updateMonthTitleStyle()" title="Цвет названия месяца">
+                <select id="titleFontSelect" onchange="updateMonthTitleStyle()" title="Шрифт названия месяца">
+                    <option value="inherit">Стандартный</option>
+                    <option value="'Montserrat', sans-serif">Современный (Montserrat)</option>
+                    <option value="'Playfair Display', serif">Классический (Playfair)</option>
+                    <option value="'Cormorant Garamond', serif">Исторический (Cormorant)</option>
+                    <option value="'Rubik', sans-serif">Мягкий (Rubik)</option>
+                    <option value="'Caveat', cursive">Рукописный (Caveat)</option>
+                </select>
+                <input type="range" id="titleSizePicker" min="28" max="76" step="2" value="48" oninput="updateMonthTitleStyle()" style="width: 75px;" title="Размер названия месяца">
+                <span id="titleSizeValue" style="min-width: 36px;">48px</span>
+            </div>
             <!-- Быстрые темы оформления -->
             <div class="events-actions-row">
                 <div class="events-actions-left">
@@ -2056,7 +2070,33 @@
         document.getElementById('logoColorPicker').value = logoColor;
         changeLogoColor(logoColor);
     }
+// --- НАСТРОЙКА ЦВЕТА, ШРИФТА И РАЗМЕРА НАЗВАНИЯ МЕСЯЦА ---
+    function updateMonthTitleStyle(save = true) {
+        const titleEl = document.getElementById('currentMonthTitle');
+        const colorPicker = document.getElementById('titleColorPicker');
+        const fontSelect = document.getElementById('titleFontSelect');
+        const sizePicker = document.getElementById('titleSizePicker');
+        const sizeLabel = document.getElementById('titleSizeValue');
 
+        const color = colorPicker ? colorPicker.value : '#ffffff';
+        const font = fontSelect ? fontSelect.value : 'inherit';
+        const size = sizePicker ? (parseInt(sizePicker.value, 10) || 48) : 48;
+
+        if (titleEl) {
+            titleEl.style.color = color;
+            titleEl.style.fontFamily = font;
+            titleEl.style.fontSize = size + 'px';
+        }
+        if (sizeLabel) {
+            sizeLabel.textContent = size + 'px';
+        }
+
+        if (save) {
+            saveMonthHeaderSetting('titleColor', color);
+            saveMonthHeaderSetting('titleFont', font);
+            saveMonthHeaderSetting('titleSize', size);
+        }
+    }
     function loadHeaderSettings() {
         const map = getHeaderSettingsMap();
         const current = map[getMonthKey()] || map[`${currentYear}-${currentMonthIndex}`] || {};
@@ -2085,6 +2125,14 @@
         const scalePicker = document.getElementById('logoScalePicker');
         if (scalePicker) scalePicker.value = logoScale;
         updateLogoTransform(false);
+       const titleColor = current.titleColor || '#ffffff';
+        const titleFont = current.titleFont || 'inherit';
+        const titleSize = current.titleSize !== undefined ? current.titleSize : 48;
+
+        if (document.getElementById('titleColorPicker')) document.getElementById('titleColorPicker').value = titleColor;
+        if (document.getElementById('titleFontSelect')) document.getElementById('titleFontSelect').value = titleFont;
+        if (document.getElementById('titleSizePicker')) document.getElementById('titleSizePicker').value = titleSize;
+        updateMonthTitleStyle(false);
     }
 
     // --- КАЛЕНДАРЬ ---
