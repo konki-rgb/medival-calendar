@@ -11,6 +11,10 @@
      var base = 'https://' + host + '/ajax/libs/';
      document.write('<scr' + 'ipt src="' + base + 'html2canvas/1.4.1/html2canvas.min.js"><\/scr' + 'ipt>');
    })();
+   // Автоматически подгружаем свежие правки из облака при возврате во вкладку браузера
+    window.addEventListener('focus', function() {
+        if (authToken) loadFromCloud();
+    }); 
  </script>
 
 <link id="dynamicFavicon" rel="icon" type="image/png" href="">
