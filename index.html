@@ -15,12 +15,12 @@
     window.addEventListener('focus', function() {
         if (authToken) loadFromCloud();
     });
-    // --- УМНОЕ ФОНОВОЕ АВТООБНОВЛЕНИЕ ИЗ ОБЛАКА (БЕЗ ОТКАТА УДАЛЕНИЙ) ---
+        // --- УМНОЕ ФОНОВОЕ АВТООБНОВЛЕНИЕ ИЗ ОБЛАКА (КАЖДЫЕ 10 СЕК, БЕЗ ОТКАТА УДАЛЕНИЙ) ---
     let lastCloudUpdatedAt = null;
     let isSyncingNow = false;
-    let lastLocalEditTime = 0; // Запоминаем время нашего последнего действия
+    let lastLocalEditTime = 0;
 
-    // Любое сохранение (добавление, удаление, перенос) ставит паузу на фоновую загрузку на 4 секунды
+    // Любое ваше действие ставит жёсткую паузу на фоновую загрузку на 5 секунд
     const _origSyncToCloud = syncToCloud;
     syncToCloud = function() {
         lastLocalEditTime = Date.now();
@@ -28,7 +28,14 @@
         _origSyncToCloud();
         setTimeout(() => {
             isSyncingNow = false;
-        }, 2500);
+            // После сохранения обновляем метку времени версии с сервера
+            fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`)
+                .then(r => r.ok ? r.json() : null)
+                .then(rows => {
+                    if (rows && rows[0]) lastCloudUpdatedAt = rows[0].updated_at;
+                })
+                .catch(() => {});
+        }, 2000);
     };
 
     const _origLoadFromCloud = loadFromCloud;
@@ -46,13 +53,16 @@
         return result;
     };
 
+    // Тихая проверка обновлений от других администраторов каждые 10 секунд
     async function checkCloudUpdatesSilently() {
-        // Не мешаем, если идёт отправка или прошло меньше 4 секунд после нашего клика/удаления
-        if (!authToken || isSyncingNow || syncTimer || (Date.now() - lastLocalEditTime < 4000)) return;
+        // Не мешаем, если идёт отправка или прошло меньше 5 секунд после вашего действия
+        if (!authToken || isSyncingNow || syncTimer || (Date.now() - lastLocalEditTime < 5000)) return;
 
+        // Не перерисовываем экран, если курсор стоит в текстовом поле ввода
         const activeEl = document.activeElement;
         if (activeEl && (activeEl.tagName === 'TEXTAREA' || (activeEl.tagName === 'INPUT' && ['text', 'number', 'time', 'email', 'password'].includes(activeEl.type)))) return;
 
+        // Не мешаем, если открыто окно редактирования события
         const editModal = document.getElementById('editModal');
         if (editModal && getComputedStyle(editModal).display !== 'none') return;
 
@@ -64,8 +74,8 @@
             if (rows && rows.length > 0 && rows[0].updated_at) {
                 const remoteTime = rows[0].updated_at;
                 if (lastCloudUpdatedAt && remoteTime !== lastCloudUpdatedAt) {
-                    // Повторно проверяем перед загрузкой, не начал ли пользователь что-то удалять за время запроса
-                    if (isSyncingNow || syncTimer || (Date.now() - lastLocalEditTime < 4000)) return;
+                    // Повторная проверка перед загрузкой на случай, если вы нажали удаление в эту же секунду
+                    if (isSyncingNow || syncTimer || (Date.now() - lastLocalEditTime < 5000)) return;
                     await loadFromCloud();
                 }
                 lastCloudUpdatedAt = remoteTime;
