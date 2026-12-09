@@ -1182,9 +1182,13 @@
     }
 
     // Загрузка фона шапки в облачное хранилище
-    async function uploadBackground(input) {
+async function uploadBackground(input) {
         const file = input.files[0];
         if (!file) return;
+
+        // Жёстко блокируем фоновую перезагрузку на время загрузки фото
+        if (typeof isSyncingNow !== 'undefined') isSyncingNow = true;
+        if (typeof lastLocalEditTime !== 'undefined') lastLocalEditTime = Date.now() + 15000;
 
         setCloudStatus('⏳ Фото...', '#fd7e14');
         try {
@@ -1207,12 +1211,19 @@
             }
 
             const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/calendar-images/${fileName}`;
+            
+            // Сразу рисуем картинку на экране и сохраняем в облако
             applyHeaderImage(publicUrl);
-            saveMonthHeaderSetting('bgImage', publicUrl);
+            await saveMonthHeaderSetting('bgImage', publicUrl);
         } catch (err) {
             console.error(err);
             alert('Ошибка загрузки картинки в облако: ' + err.message);
             setCloudStatus('Ошибка', '#dc3545');
+        } finally {
+            if (typeof lastLocalEditTime !== 'undefined') lastLocalEditTime = Date.now();
+            setTimeout(() => {
+                if (typeof isSyncingNow !== 'undefined') isSyncingNow = false;
+            }, 2500);
         }
         input.value = '';
     }
@@ -1946,10 +1957,15 @@ document.getElementById('authOverlay').style.display = 'none';
         const header = document.getElementById('headerBlock');
         if (!header) return;
 
-        if (url) {
+        if (url && url !== 'null') {
             header.style.backgroundImage = `url("${url}")`;
+            header.style.backgroundSize = 'cover';
+            header.style.backgroundPosition = 'center';
         } else {
-            header.style.backgroundImage = `url("bg.jpg")`;
+            // Красивый фирменный градиент по умолчанию вместо отсутствующего bg.jpg
+            header.style.backgroundImage = calendarMode === 'birthdays'
+                ? 'linear-gradient(135deg, #880e4f 0%, #ad1457 100%)'
+                : 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)';
         }
     }
 
@@ -3184,7 +3200,7 @@ document.getElementById('authOverlay').style.display = 'none';
     }
 
     setInterval(checkCloudUpdatesSilently, 10000);
-    window.addEventListener('focus', checkCloudUpdatesSilently);
+    
 </script>
 
 </body>
