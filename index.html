@@ -15,18 +15,44 @@
     window.addEventListener('focus', function() {
         if (authToken) loadFromCloud();
     });
-   // --- УМНОЕ ФОНОВОЕ АВТООБНОВЛЕНИЕ ИЗ ОБЛАКА ---
+    // --- УМНОЕ ФОНОВОЕ АВТООБНОВЛЕНИЕ ИЗ ОБЛАКА (БЕЗ ОТКАТА УДАЛЕНИЙ) ---
     let lastCloudUpdatedAt = null;
     let isSyncingNow = false;
+    let lastLocalEditTime = 0; // Запоминаем время нашего последнего действия
 
-    // Тихая проверка: изменилось ли что-то в базе другим администратором
+    // Любое сохранение (добавление, удаление, перенос) ставит паузу на фоновую загрузку на 4 секунды
+    const _origSyncToCloud = syncToCloud;
+    syncToCloud = function() {
+        lastLocalEditTime = Date.now();
+        isSyncingNow = true;
+        _origSyncToCloud();
+        setTimeout(() => {
+            isSyncingNow = false;
+        }, 2500);
+    };
+
+    const _origLoadFromCloud = loadFromCloud;
+    loadFromCloud = async function() {
+        const result = await _origLoadFromCloud();
+        if (result) {
+            try {
+                const r = await fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`);
+                if (r.ok) {
+                    const rows = await r.json();
+                    if (rows && rows[0]) lastCloudUpdatedAt = rows[0].updated_at;
+                }
+            } catch (e) {}
+        }
+        return result;
+    };
+
     async function checkCloudUpdatesSilently() {
-        if (!authToken || isSyncingNow || syncTimer) return;
+        // Не мешаем, если идёт отправка или прошло меньше 4 секунд после нашего клика/удаления
+        if (!authToken || isSyncingNow || syncTimer || (Date.now() - lastLocalEditTime < 4000)) return;
 
-        // Не перерисовываем экран, если пользователь сейчас вводит текст или открыл окно редактирования
         const activeEl = document.activeElement;
-     if (activeEl && (activeEl.tagName === 'TEXTAREA' || (activeEl.tagName === 'INPUT' && ['text', 'number', 'time', 'email', 'password'].includes(activeEl.type)))) return;
-       
+        if (activeEl && (activeEl.tagName === 'TEXTAREA' || (activeEl.tagName === 'INPUT' && ['text', 'number', 'time', 'email', 'password'].includes(activeEl.type)))) return;
+
         const editModal = document.getElementById('editModal');
         if (editModal && getComputedStyle(editModal).display !== 'none') return;
 
@@ -37,49 +63,16 @@
             const rows = await res.json();
             if (rows && rows.length > 0 && rows[0].updated_at) {
                 const remoteTime = rows[0].updated_at;
-                // Если в облаке появилась более свежая версия, которой у нас ещё нет — подгружаем её
                 if (lastCloudUpdatedAt && remoteTime !== lastCloudUpdatedAt) {
+                    // Повторно проверяем перед загрузкой, не начал ли пользователь что-то удалять за время запроса
+                    if (isSyncingNow || syncTimer || (Date.now() - lastLocalEditTime < 4000)) return;
                     await loadFromCloud();
                 }
                 lastCloudUpdatedAt = remoteTime;
             }
-        } catch (err) {
-            // Игнорируем кратковременные обрывы сети в фоне
-        }
+        } catch (err) {}
     }
 
-    // Оборачиваем syncToCloud и loadFromCloud, чтобы фиксировать точное время версии
-    const _origSyncToCloud = syncToCloud;
-    syncToCloud = function() {
-        isSyncingNow = true;
-        _origSyncToCloud();
-        setTimeout(() => {
-            isSyncingNow = false;
-            // Обновляем метку времени после нашей записи, чтобы не перезагружать свои же правки
-            fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`)
-                .then(r => r.ok ? r.json() : null)
-                .then(rows => {
-                    if (rows && rows[0]) lastCloudUpdatedAt = rows[0].updated_at;
-                })
-                .catch(() => {});
-        }, 1200);
-    };
-
-    const _origLoadFromCloud = loadFromCloud;
-    loadFromCloud = async function() {
-        const result = await _origLoadFromCloud();
-        if (result) {
-            fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`)
-                .then(r => r.ok ? r.json() : null)
-                .then(rows => {
-                    if (rows && rows[0]) lastCloudUpdatedAt = rows[0].updated_at;
-                })
-                .catch(() => {});
-        }
-        return result;
-    };
-
-    // Проверяем обновления каждые 10 секунд и сразу при возврате во вкладку браузера
     setInterval(checkCloudUpdatesSilently, 10000);
     window.addEventListener('focus', checkCloudUpdatesSilently);
  </script>
