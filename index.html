@@ -1099,11 +1099,12 @@
     let events = JSON.parse(localStorage.getItem('calendarEvents')) || [];
     let birthdays = JSON.parse(localStorage.getItem('calendarBirthdays')) || [];
     let calendarMode = 'schedule'; // 'schedule' или 'birthdays'
-// --- АВТОНОМНОЕ ПОДКЛЮЧЕНИЕ К SUPABASE (БЕЗ ВНЕШНИХ БИБЛИОТЕК) ---
-    const SUPABASE_URL = 'https://fdpjvuvugtaisssuevow.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkcGp2dXZ1Z3RhaXNzc3Vldm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDA2MjcsImV4cCI6MjExMjE3NjYyN30.1pHE_Lq2hIhu28x0IuPmcfaaNuXMz94v8zbCFmySqks';
+// --- АВТОНОМНОЕ ПОДКЛЮЧЕНИЕ К SUPABASE (С АВТОПРОДЛЕНИЕМ СЕССИИ) ---
+    const SUPABASE_URL = 'https://fdpjvuvugtaisssuevow.supabase.co/rest/v1/';
+    const SUPABASE_KEY = 'sb_publishable_S78F_RV4z-z6DvkjsBHCFg_8T6kAU1k'; 
 
     let authToken = localStorage.getItem('sb_access_token') || null;
+    let refreshToken = localStorage.getItem('sb_refresh_token') || null;
     let cloudHeaderSettings = {};
 
     function getAuthHeaders(extra = {}) {
@@ -1115,6 +1116,54 @@
             headers['Authorization'] = 'Bearer ' + authToken;
         }
         return headers;
+    }
+
+    // Автоматическое продление токена через refresh_token
+    async function refreshAuthSession() {
+        if (!refreshToken) return false;
+        try {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ refresh_token: refreshToken })
+            });
+
+            const data = await res.json();
+            if (!res.ok || !data.access_token) {
+                throw new Error('Не удалось продлить сессию');
+            }
+
+            authToken = data.access_token;
+            refreshToken = data.refresh_token || refreshToken;
+            origSetItem('sb_access_token', authToken);
+            origSetItem('sb_refresh_token', refreshToken);
+            return true;
+        } catch (err) {
+            console.warn('Сессия окончательно истекла:', err);
+            authToken = null;
+            refreshToken = null;
+            localStorage.removeItem('sb_access_token');
+            localStorage.removeItem('sb_refresh_token');
+            return false;
+        }
+    }
+
+    // Умный запрос, который сам продлевает сессию при истечении 1 часа (ошибка 401/403)
+    async function fetchWithAutoRefresh(url, options = {}) {
+        options.headers = getAuthHeaders(options.headers || {});
+        let res = await fetch(url, options);
+
+        if (res.status === 401 || res.status === 403) {
+            const refreshed = await refreshAuthSession();
+            if (refreshed) {
+                options.headers = getAuthHeaders(options.headers || {});
+                res = await fetch(url, options);
+            }
+        }
+        return res;
     }
 
     function getHeaderSettingsMap() {
@@ -1130,23 +1179,23 @@
         syncToCloud();
     }
 
-    // Загрузка фона шапки в облачное хранилище Supabase Storage
+    // Загрузка фона шапки в облачное хранилище
     async function uploadBackground(input) {
         const file = input.files[0];
         if (!file) return;
 
-        setCloudStatus('Загрузка фото...', '#fd7e14');
+        setCloudStatus('⏳ Фото...', '#fd7e14');
         try {
             const ext = file.name.split('.').pop() || 'jpg';
             const fileName = `${getMonthKey()}_${Date.now()}.${ext}`;
             const uploadUrl = `${SUPABASE_URL}/storage/v1/object/calendar-images/${fileName}`;
 
-            const res = await fetch(uploadUrl, {
+            const res = await fetchWithAutoRefresh(uploadUrl, {
                 method: 'POST',
-                headers: getAuthHeaders({
+                headers: {
                     'Content-Type': file.type || 'image/jpeg',
                     'x-upsert': 'true'
-                }),
+                },
                 body: file
             });
 
@@ -1166,7 +1215,6 @@
         input.value = '';
     }
 
-    // Перехватываем localStorage и дублируем в облако
     let syncTimer = null;
     const origSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = function(key, val) {
@@ -1198,12 +1246,12 @@
                     headerByMonth: cloudHeaderSettings
                 };
 
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/calendar_store?on_conflict=id`, {
+                const res = await fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?on_conflict=id`, {
                     method: 'POST',
-                    headers: getAuthHeaders({
+                    headers: {
                         'Content-Type': 'application/json',
                         'Prefer': 'resolution=merge-duplicates'
-                    }),
+                    },
                     body: JSON.stringify({
                         id: 'main',
                         data: payload,
@@ -1211,8 +1259,13 @@
                     })
                 });
 
+                if (res.status === 401 || res.status === 403) {
+                    setCloudStatus('Войдите снова', '#dc3545');
+                    document.getElementById('authOverlay').style.display = 'flex';
+                    return;
+                }
                 if (!res.ok) throw new Error('HTTP ' + res.status);
-                setCloudStatus('✓ В облаке', '#28a745');
+                setCloudStatus('✓ Облако', '#28a745');
             } catch (err) {
                 console.error('Ошибка синхронизации:', err);
                 setCloudStatus('Ошибка сети', '#dc3545');
@@ -1222,15 +1275,13 @@
 
     async function loadFromCloud() {
         if (!authToken) return false;
-        setCloudStatus('✓ Облако', '#28a745');
+        setCloudStatus('⏳...', '#fd7e14');
         try {
-            const res = await fetch(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=data`, {
-                headers: getAuthHeaders()
-            });
+            const res = await fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=data`);
 
             if (res.status === 401 || res.status === 403) {
-                authToken = null;
-                localStorage.removeItem('sb_access_token');
+                setCloudStatus('Войдите снова', '#dc3545');
+                document.getElementById('authOverlay').style.display = 'flex';
                 return false;
             }
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1249,23 +1300,16 @@
                 renderCalendar();
                 loadHeaderSettings();
             }
-            setCloudStatus('✓ В облаке', '#28a745');
+            setCloudStatus('✓ Облако', '#28a745');
             return true;
         } catch (err) {
             console.error(err);
             setCloudStatus('Ошибка загрузки', '#dc3545');
             return false;
         }
-                   if (res.status === 401 || res.status === 403) {
-                authToken = null;
-                localStorage.removeItem('sb_access_token');
-                setCloudStatus('Войдите снова', '#dc3545');
-                return false;
-            }
-
     }
 
-    // Вход по email и паролю напрямую через Supabase Auth API
+    // Вход по email и паролю с сохранением refresh_token
     async function handleLogin(e) {
         if (e) e.preventDefault();
         const email = document.getElementById('loginEmail').value.trim();
@@ -1293,7 +1337,11 @@
             }
 
             authToken = data.access_token;
+            refreshToken = data.refresh_token || null;
             origSetItem('sb_access_token', authToken);
+            if (refreshToken) {
+                origSetItem('sb_refresh_token', refreshToken);
+            }
 
             document.getElementById('authOverlay').style.display = 'none';
             await loadFromCloud();
@@ -1308,79 +1356,21 @@
 
     function handleLogout() {
         authToken = null;
+        refreshToken = null;
         localStorage.removeItem('sb_access_token');
+        localStorage.removeItem('sb_refresh_token');
         location.reload();
     }
-   // --- ВХОД И РЕДАКТИРОВАНИЕ ПО ENTER / ESC ---
-    document.addEventListener('keydown', function(e) {
-        // 1. Вход на сайт по Enter
-        const authOverlay = document.getElementById('authOverlay');
-        if (authOverlay && getComputedStyle(authOverlay).display !== 'none') {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                handleLogin(e);
-            }
-            return;
-        }
 
-        // 2. Окно редактирования события (Enter — сохранить, Esc — закрыть)
-        const modal = document.getElementById('editModal');
-        if (modal && getComputedStyle(modal).display !== 'none') {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const saveBtn = modal.querySelector('.btn-primary, .btn-accent, button[onclick*="save"]');
-                if (saveBtn) saveBtn.click();
-            } else if (e.key === 'Escape') {
-                const closeBtn = modal.querySelector('.btn-neutral, button[onclick*="close"]');
-                if (closeBtn) closeBtn.click();
-            }
-        }
-    });
-
-    window.addEventListener('load', function() {
-        const authOverlay = document.getElementById('authOverlay');
-        const loginBtn = document.getElementById('loginBtn');
-        if (authOverlay && getComputedStyle(authOverlay).display !== 'none' && loginBtn) {
-            loginBtn.focus();
-        }
-    });
-
-    async function changeUserPassword() {
-        const newPassword = prompt('Введите новый пароль (минимум 6 символов):');
-        if (!newPassword) return;
-        if (newPassword.length < 6) {
-            alert('Пароль должен содержать минимум 6 символов.');
-            return;
-        }
-
-        try {
-            const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-                method: 'PUT',
-                headers: getAuthHeaders({
-                    'Content-Type': 'application/json'
-                }),
-                body: JSON.stringify({ password: newPassword })
-            });
-
-            if (!res.ok) {
-                const err = await res.json().catch(() => ({}));
-                throw new Error(err.message || err.msg || 'Не удалось обновить пароль');
-            }
-
-            alert('Пароль успешно изменён! При следующем входе используйте новый пароль.');
-        } catch (err) {
-            alert('Ошибка: ' + err.message);
-        }
-    }
     // Проверка сохранённого входа при открытии страницы
     (async function checkAuthSession() {
         if (authToken) {
             const ok = await loadFromCloud();
-            if (ok) {
-                document.getElementById('authOverlay').style.display = 'none';
-            }
-        }
-    })();
+           if (ok) {
+document.getElementById('authOverlay').style.display = 'none';
+}
+}
+})();
 // --- ИСТОРИЯ ДЕЙСТВИЙ (ОТМЕНА CTRL+Z) ---
     let undoStack = [];
 
