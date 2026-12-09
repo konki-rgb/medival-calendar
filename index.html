@@ -1172,14 +1172,7 @@
         return cloudHeaderSettings;
     }
 
-    function saveMonthHeaderSetting(key, value) {
-        const monthKey = getMonthKey();
-        if (!cloudHeaderSettings[monthKey]) {
-            cloudHeaderSettings[monthKey] = {};
-        }
-        cloudHeaderSettings[monthKey][key] = value;
-        syncToCloud();
-    }
+   
 
     // Загрузка фона шапки в облачное хранилище
 async function uploadBackground(input) {
@@ -1875,14 +1868,6 @@ document.getElementById('authOverlay').style.display = 'none';
         return `${calendarMode}-${currentYear}-${currentMonthIndex}`;
     }
 
-    function getHeaderSettingsMap() {
-        try {
-            return JSON.parse(localStorage.getItem('calendarHeaderByMonth')) || {};
-        } catch (e) {
-            return {};
-        }
-    }
-
     async function saveMonthHeaderSetting(key, value) {
         const monthKey = getMonthKey();
         if (!cloudHeaderSettings[monthKey]) {
@@ -1933,20 +1918,7 @@ document.getElementById('authOverlay').style.display = 'none';
         img.src = dataUrl;
     }
 
-    function uploadBackground(input) {
-        const file = input.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            compressBackgroundImage(e.target.result, function(compressedUrl) {
-                applyHeaderImage(compressedUrl);
-                saveMonthHeaderSetting('bgImage', compressedUrl);
-            });
-        };
-        reader.readAsDataURL(file);
-        input.value = '';
-    }
+   
 
     function resetHeaderBackground() {
         saveMonthHeaderSetting('bgImage', null);
@@ -2394,7 +2366,7 @@ document.getElementById('authOverlay').style.display = 'none';
                         <div class="event-actions">
                             <button class="action-btn" style="color:#28a745;" onclick="duplicateEvent(${ev.id})" title="Дублировать событие">⧉</button>
                             <button class="action-btn edit-btn" onclick="openEditModal(${ev.id})" title="Редактировать">✎</button>
-                            <button class="action-btn delete-btn" onclick="deleteEvent(${ev.id})" title="Удалить">×</button>
+                            <button class="action-btn delete-btn" onclick="event.stopPropagation(); deleteEvent(${ev.id});" title="Удалить">×</button>
                         </div>
                     `;
 
@@ -2672,7 +2644,7 @@ document.getElementById('authOverlay').style.display = 'none';
         if (typeof lastLocalEditTime !== 'undefined') {
             lastLocalEditTime = Date.now();
         }
-        if (typeof saveUndoState === 'function') saveUndoState();
+        if (typeof pushUndoState === 'function') pushUndoState();
         
         if (typeof calendarMode !== 'undefined' && calendarMode === 'birthdays') {
             birthdays = birthdays.filter(b => String(b.id) !== String(id));
