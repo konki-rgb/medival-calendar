@@ -14,7 +14,74 @@
    // Автоматически подгружаем свежие правки из облака при возврате во вкладку браузера
     window.addEventListener('focus', function() {
         if (authToken) loadFromCloud();
-    }); 
+    });
+   // --- УМНОЕ ФОНОВОЕ АВТООБНОВЛЕНИЕ ИЗ ОБЛАКА ---
+    let lastCloudUpdatedAt = null;
+    let isSyncingNow = false;
+
+    // Тихая проверка: изменилось ли что-то в базе другим администратором
+    async function checkCloudUpdatesSilently() {
+        if (!authToken || isSyncingNow || syncTimer) return;
+
+        // Не перерисовываем экран, если пользователь сейчас вводит текст или открыл окно редактирования
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+        const editModal = document.getElementById('editModal');
+        if (editModal && getComputedStyle(editModal).display !== 'none') return;
+
+        try {
+            const res = await fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`);
+            if (!res.ok) return;
+
+            const rows = await res.json();
+            if (rows && rows.length > 0 && rows[0].updated_at) {
+                const remoteTime = rows[0].updated_at;
+                // Если в облаке появилась более свежая версия, которой у нас ещё нет — подгружаем её
+                if (lastCloudUpdatedAt && remoteTime !== lastCloudUpdatedAt) {
+                    await loadFromCloud();
+                }
+                lastCloudUpdatedAt = remoteTime;
+            }
+        } catch (err) {
+            // Игнорируем кратковременные обрывы сети в фоне
+        }
+    }
+
+    // Оборачиваем syncToCloud и loadFromCloud, чтобы фиксировать точное время версии
+    const _origSyncToCloud = syncToCloud;
+    syncToCloud = function() {
+        isSyncingNow = true;
+        _origSyncToCloud();
+        setTimeout(() => {
+            isSyncingNow = false;
+            // Обновляем метку времени после нашей записи, чтобы не перезагружать свои же правки
+            fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`)
+                .then(r => r.ok ? r.json() : null)
+                .then(rows => {
+                    if (rows && rows[0]) lastCloudUpdatedAt = rows[0].updated_at;
+                })
+                .catch(() => {});
+        }, 1200);
+    };
+
+    const _origLoadFromCloud = loadFromCloud;
+    loadFromCloud = async function() {
+        const result = await _origLoadFromCloud();
+        if (result) {
+            fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=updated_at`)
+                .then(r => r.ok ? r.json() : null)
+                .then(rows => {
+                    if (rows && rows[0]) lastCloudUpdatedAt = rows[0].updated_at;
+                })
+                .catch(() => {});
+        }
+        return result;
+    };
+
+    // Проверяем обновления каждые 10 секунд и сразу при возврате во вкладку браузера
+    setInterval(checkCloudUpdatesSilently, 10000);
+    window.addEventListener('focus', checkCloudUpdatesSilently);
  </script>
 
 <link id="dynamicFavicon" rel="icon" type="image/png" href="">
