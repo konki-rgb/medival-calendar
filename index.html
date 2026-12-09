@@ -2623,11 +2623,16 @@ document.getElementById('authOverlay').style.display = 'none';
     }
 
     function deleteEvent(id) {
-        if (confirm('Удалить это событие?')) {
-            pushUndoState();
-            events = events.filter(e => e.id !== id);
-            saveAndRender();
+        if (typeof saveUndoState === 'function') saveUndoState();
+        
+        if (typeof calendarMode !== 'undefined' && calendarMode === 'birthdays') {
+            birthdays = birthdays.filter(b => String(b.id) !== String(id));
+            localStorage.setItem('calendarBirthdays', JSON.stringify(birthdays));
+        } else {
+            events = events.filter(ev => String(ev.id) !== String(id));
+            localStorage.setItem('calendarEvents', JSON.stringify(events));
         }
+        renderCalendar();
     }
 
     // Очистка только текущего месяца
