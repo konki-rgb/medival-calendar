@@ -1295,12 +1295,17 @@
                 if (Array.isArray(d.birthdays)) birthdays = d.birthdays;
                 if (Array.isArray(d.addresses) && d.addresses.length > 0) addresses = d.addresses;
                 if (Array.isArray(d.directions) && d.directions.length > 0) directions = d.directions;
-                if (d.headerByMonth) cloudHeaderSettings = d.headerByMonth;
+                if (d.headerByMonth) {
+                cloudHeaderSettings = d.headerByMonth;
+                origSetItem('calendarHeaderByMonth', JSON.stringify(cloudHeaderSettings));
+            }
 
                 renderDirections();
                 renderAddresses();
                 renderCalendar();
+                if (typeof loadHeaderSettings === 'function') {
                 loadHeaderSettings();
+            }
             }
             setCloudStatus('✓ Облако', '#28a745');
             return true;
@@ -1867,20 +1872,33 @@ document.getElementById('authOverlay').style.display = 'none';
         }
     }
 
-    function saveMonthHeaderSetting(field, value) {
-        const map = getHeaderSettingsMap();
-        const key = getMonthKey();
-        if (!map[key]) map[key] = {};
-        if (value === null) {
-            delete map[key][field];
-        } else {
-            map[key][field] = value;
+    async function saveMonthHeaderSetting(key, value) {
+        const monthKey = getMonthKey();
+        if (!cloudHeaderSettings[monthKey]) {
+            cloudHeaderSettings[monthKey] = {};
         }
+        cloudHeaderSettings[monthKey][key] = value;
+        origSetItem('calendarHeaderByMonth', JSON.stringify(cloudHeaderSettings));
+
+        // Подтягиваем актуальные шапки других месяцев перед записью, чтобы не затереть правки коллеги
         try {
-            localStorage.setItem('calendarHeaderByMonth', JSON.stringify(map));
-        } catch (err) {
-            alert('Память браузера заполнена картинками. Удалите фоны у старых месяцев кнопкой «Сбросить фон».');
-        }
+            const res = await fetchWithAutoRefresh(`${SUPABASE_URL}/rest/v1/calendar_store?id=eq.main&select=data`);
+            if (res.ok) {
+                const rows = await res.json();
+                if (rows && rows[0] && rows[0].data && rows[0].data.headerByMonth) {
+                    const remoteHeaders = rows[0].data.headerByMonth;
+                    cloudHeaderSettings = {
+                        ...remoteHeaders,
+                        [monthKey]: {
+                            ...(remoteHeaders[monthKey] || {}),
+                            ...cloudHeaderSettings[monthKey]
+                        }
+                    };
+                }
+            }
+        } catch (e) {}
+
+        syncToCloud();
     }
 
     // Сжимаем фото перед сохранением, чтобы в память поместились все 12 месяцев
