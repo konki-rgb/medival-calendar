@@ -24,9 +24,9 @@
         if (!authToken || isSyncingNow || syncTimer) return;
 
         // Не перерисовываем экран, если пользователь сейчас вводит текст или открыл окно редактирования
-        const activeTag = document.activeElement ? document.activeElement.tagName : '';
-        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
-
+        const activeEl = document.activeElement;
+     if (activeEl && (activeEl.tagName === 'TEXTAREA' || (activeEl.tagName === 'INPUT' && ['text', 'number', 'time', 'email', 'password'].includes(activeEl.type)))) return;
+       
         const editModal = document.getElementById('editModal');
         if (editModal && getComputedStyle(editModal).display !== 'none') return;
 
