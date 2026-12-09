@@ -2363,10 +2363,10 @@ document.getElementById('authOverlay').style.display = 'none';
                     const addressHtml = ev.address ? ` <br><span class="address-tag">${ev.address}</span>` : '';
                     evDiv.innerHTML = `
                         <strong>${ev.time}</strong>${ev.name}${addressHtml}
-                        <div class="event-actions">
-                            <button class="action-btn" style="color:#28a745;" onclick="duplicateEvent(${ev.id})" title="Дублировать событие">⧉</button>
-                            <button class="action-btn edit-btn" onclick="openEditModal(${ev.id})" title="Редактировать">✎</button>
-                            <button class="action-btn delete-btn" onclick="event.stopPropagation(); deleteEvent(${ev.id});" title="Удалить">×</button>
+                        <div class="event-actions" onmousedown="event.stopPropagation()">
+                            <button type="button" class="action-btn" style="color:#28a745;" onclick="duplicateEvent(${ev.id})" title="Дублировать событие">⧉</button>
+                            <button type="button" class="action-btn edit-btn" onclick="openEditModal(${ev.id})" title="Редактировать">✎</button>
+                            <button type="button" class="action-btn delete-btn" onclick="deleteEvent(${ev.id}, event)" title="Удалить">×</button>
                         </div>
                     `;
 
