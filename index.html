@@ -6,13 +6,14 @@
 <title>Редактор календаря Медиваль</title>
 <link href="https://googleapis.com" rel="stylesheet">
 <script>
-   (function() {
-     var host = ['cdnjs', 'cloudflare', 'com'].join('.');
-     var base = 'https://' + host + '/ajax/libs/';
-     document.write('<scr' + 'ipt src="' + base + 'html2canvas/1.4.1/html2canvas.min.js"><\/scr' + 'ipt>');
-   })();
-   
- </script>
+  (function() {
+    var gf = ['fonts', 'googleapis', 'com'].join('.');
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://' + gf + '/css2?family=Caveat:wght@700&family=Cormorant+Garamond:wght@700&family=Montserrat:wght@700;800&family=Playfair+Display:wght@700&family=Rubik:wght@700&display=swap';
+    document.head.appendChild(link);
+  })();
+</script>
 
 <link id="dynamicFavicon" rel="icon" type="image/png" href="">
 
