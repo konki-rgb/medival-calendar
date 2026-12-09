@@ -1361,7 +1361,39 @@
         localStorage.removeItem('sb_refresh_token');
         location.reload();
     }
+// --- ВХОД И РЕДАКТИРОВАНИЕ ПО ENTER / ESC ---
+    document.addEventListener('keydown', function(e) {
+        // 1. Вход на сайт по Enter (в том числе при автозаполнении)
+        const authOverlay = document.getElementById('authOverlay');
+        if (authOverlay && getComputedStyle(authOverlay).display !== 'none') {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleLogin(e);
+            }
+            return;
+        }
 
+        // 2. Окно редактирования события (Enter — сохранить, Esc — закрыть)
+        const modal = document.getElementById('editModal');
+        if (modal && getComputedStyle(modal).display !== 'none') {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const saveBtn = modal.querySelector('.btn-primary, .btn-accent, button[onclick*="save"]');
+                if (saveBtn) saveBtn.click();
+            } else if (e.key === 'Escape') {
+                const closeBtn = modal.querySelector('.btn-neutral, button[onclick*="close"]');
+                if (closeBtn) closeBtn.click();
+            }
+        }
+    });
+
+    window.addEventListener('load', function() {
+        const authOverlay = document.getElementById('authOverlay');
+        const loginBtn = document.getElementById('loginBtn');
+        if (authOverlay && getComputedStyle(authOverlay).display !== 'none' && loginBtn) {
+            loginBtn.focus();
+        }
+    });
     // Проверка сохранённого входа при открытии страницы
     (async function checkAuthSession() {
         if (authToken) {
