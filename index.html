@@ -2324,7 +2324,7 @@ document.getElementById('authOverlay').style.display = 'none';
                         </span>
                         <div class="event-actions" onmousedown="event.stopPropagation()">
                             <button class="action-btn edit-btn" onclick="editBirthday(${b.id})" title="Редактировать">✎</button>
-                            <button type="button" class="action-btn delete-btn" onclick="deleteEvent(${b.id}, event)" title="Удалить">×</button>
+                            <button type="button" class="action-btn delete-btn" onclick="deleteEvent('${ev.id}', event)" title="Удалить">×</button>
                         </div>
                     `;
 
@@ -2366,7 +2366,7 @@ document.getElementById('authOverlay').style.display = 'none';
                         <div class="event-actions" onmousedown="event.stopPropagation()">
                             <button type="button" class="action-btn" style="color:#28a745;" onclick="duplicateEvent(${ev.id})" title="Дублировать событие">⧉</button>
                             <button type="button" class="action-btn edit-btn" onclick="openEditModal(${ev.id})" title="Редактировать">✎</button>
-                            <button type="button" class="action-btn delete-btn" onclick="deleteEvent(${ev.id}, event)" title="Удалить">×</button>
+                            <button type="button" class="action-btn delete-btn" onclick="deleteEvent('${ev.id}', event)" title="Удалить">×</button>
                         </div>
                     `;
 
@@ -2630,8 +2630,7 @@ document.getElementById('authOverlay').style.display = 'none';
 
     function deleteEvent(id, e) {
         if (e && e.stopPropagation) e.stopPropagation();
-        
-        // Ставим защиту от автообновления ДО открытия окна confirm()
+
         if (typeof lastLocalEditTime !== 'undefined') {
             lastLocalEditTime = Date.now() + 10000;
         }
@@ -2645,12 +2644,23 @@ document.getElementById('authOverlay').style.display = 'none';
             lastLocalEditTime = Date.now();
         }
         if (typeof pushUndoState === 'function') pushUndoState();
-        
+
+        const targetId = String(id);
+
         if (typeof calendarMode !== 'undefined' && calendarMode === 'birthdays') {
-            birthdays = birthdays.filter(b => String(b.id) !== String(id));
+            const beforeLen = birthdays.length;
+            birthdays = birthdays.filter(b => String(b.id) !== targetId);
+            // На случай, если id был числом с плавающей точкой и слегка округлился
+            if (birthdays.length === beforeLen && !isNaN(Number(id))) {
+                birthdays = birthdays.filter(b => Math.abs(Number(b.id) - Number(id)) > 0.0001);
+            }
             localStorage.setItem('calendarBirthdays', JSON.stringify(birthdays));
         } else {
-            events = events.filter(ev => String(ev.id) !== String(id));
+            const beforeLen = events.length;
+            events = events.filter(ev => String(ev.id) !== targetId);
+            if (events.length === beforeLen && !isNaN(Number(id))) {
+                events = events.filter(ev => Math.abs(Number(ev.id) - Number(id)) > 0.0001);
+            }
             localStorage.setItem('calendarEvents', JSON.stringify(events));
         }
         renderCalendar();
