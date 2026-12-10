@@ -3124,10 +3124,7 @@ function deleteEvent(id, e) {
             link.href = canvas.toDataURL('image/png');
         }
     })();
-   // Автоматически подгружаем свежие правки из облака при возврате во вкладку браузера
-    window.addEventListener('focus', function() {
-        if (authToken) loadFromCloud();
-    });
+   
         // --- УМНОЕ ФОНОВОЕ АВТООБНОВЛЕНИЕ ИЗ ОБЛАКА (КАЖДЫЕ 10 СЕК, БЕЗ ОТКАТА УДАЛЕНИЙ) ---
     let lastCloudUpdatedAt = null;
     let isSyncingNow = false;
