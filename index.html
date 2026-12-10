@@ -2937,7 +2937,7 @@ function deleteEvent(id, e) {
     }
 
     function editBirthday(id) {
-        const b = birthdays.find(item => item.id === id);
+        const b = birthdays.find(item => String(item.id) === String(id);
         if (!b) return;
         const newName = prompt('Имя именинника:', b.name);
         if (newName === null) return;
