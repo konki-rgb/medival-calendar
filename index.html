@@ -2628,7 +2628,7 @@ document.getElementById('authOverlay').style.display = 'none';
         saveAndRender();
     }
 
-    function deleteEvent(id, e) {
+function deleteEvent(id, e) {
         if (e && e.stopPropagation) e.stopPropagation();
 
         if (typeof lastLocalEditTime !== 'undefined') {
@@ -2646,24 +2646,39 @@ document.getElementById('authOverlay').style.display = 'none';
         if (typeof pushUndoState === 'function') pushUndoState();
 
         const targetId = String(id);
+        const isBirthdays = (typeof calendarMode !== 'undefined' && calendarMode === 'birthdays');
+        const list = isBirthdays ? birthdays : events;
 
-        if (typeof calendarMode !== 'undefined' && calendarMode === 'birthdays') {
-            const beforeLen = birthdays.length;
-            birthdays = birthdays.filter(b => String(b.id) !== targetId);
-            // На случай, если id был числом с плавающей точкой и слегка округлился
-            if (birthdays.length === beforeLen && !isNaN(Number(id))) {
-                birthdays = birthdays.filter(b => Math.abs(Number(b.id) - Number(id)) > 0.0001);
+        // 1. Ищем по id
+        let idx = list.findIndex(item => String(item.id) === targetId);
+
+        // 2. Если id не совпал (например, у старых записей id был пустой) — ищем по числу и тексту карточки
+        if (idx === -1 && e && e.target) {
+            const card = e.target.closest('.event');
+            const dayCell = e.target.closest('.day');
+            if (card && dayCell) {
+                const dayNum = Number(dayCell.querySelector('.day-number')?.textContent);
+                const cardText = card.innerText.replace(/[⧉✎×]/g, '').trim();
+                idx = list.findIndex(item =>
+                    Number(item.day) === dayNum &&
+                    Number(item.year) === Number(currentYear) &&
+                    String(item.month) === String(currentMonthIndex) &&
+                    cardText.includes(String(item.name || '').trim())
+                );
             }
-            localStorage.setItem('calendarBirthdays', JSON.stringify(birthdays));
-        } else {
-            const beforeLen = events.length;
-            events = events.filter(ev => String(ev.id) !== targetId);
-            if (events.length === beforeLen && !isNaN(Number(id))) {
-                events = events.filter(ev => Math.abs(Number(ev.id) - Number(id)) > 0.0001);
-            }
-            localStorage.setItem('calendarEvents', JSON.stringify(events));
         }
-        renderCalendar();
+
+        if (idx !== -1) {
+            list.splice(idx, 1);
+            if (isBirthdays) {
+                localStorage.setItem('calendarBirthdays', JSON.stringify(birthdays));
+            } else {
+                localStorage.setItem('calendarEvents', JSON.stringify(events));
+            }
+            renderCalendar();
+        } else {
+            alert('Не удалось найти событие для удаления (id: ' + targetId + ')');
+        }
     }
 
     // Очистка только текущего месяца
