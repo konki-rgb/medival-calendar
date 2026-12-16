@@ -2320,7 +2320,7 @@ async function uploadBackground(input) {
         });
     }
 
-    // --- ИНИЦИАЛИЗАЦИЯ СЕЛЕКТОВ ---
+// --- ИНИЦИАЛИЗАЦИЯ СЕЛЕКТОВ ---
     function initSelectors() {
         const monthSelect = document.getElementById('monthSelect');
         const yearSelect = document.getElementById('yearSelect');
@@ -2329,14 +2329,14 @@ async function uploadBackground(input) {
         monthNames.forEach((name, index) => {
             const opt = document.createElement('option');
             opt.value = index;
-            name;
+            opt.textContent = name;
             if (index === currentMonthIndex) opt.selected = true;
             monthSelect.appendChild(opt);
         });
         for (let y = 2026; y <= 2036; y++) {
             const opt = document.createElement('option');
             opt.value = y;
-            y;
+            opt.textContent = y;
             if (y === currentYear) opt.selected = true;
             yearSelect.appendChild(opt);
         }
@@ -2350,7 +2350,7 @@ async function uploadBackground(input) {
         directions.forEach(dir => {
             const opt = document.createElement('option');
             opt.value = dir.id;
-            `${dir.name} (${colorLabel(dir.color)})`;
+            opt.textContent = `${dir.name} (${colorLabel(dir.color)})`;
             typeSelect.appendChild(opt);
         });
         if (selectedValue && directions.some(d => d.id === selectedValue)) {
