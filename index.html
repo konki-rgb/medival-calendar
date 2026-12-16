@@ -1057,6 +1057,27 @@
     .annual-row-actions .annual-icon-btn.edit:hover { background: #ebf3ff; }
     .annual-row-actions .annual-icon-btn.del { color: #dc3545; font-size: 16px; }
     .annual-row-actions .annual-icon-btn.del:hover { background: #fff0f3; }
+  /* Адаптация переключателя режимов для мобильных экранов */
+    @media (max-width: 768px) {
+        .toolbar-nav {
+            flex-wrap: wrap;
+        }
+        .mode-switcher {
+            width: 100%;
+            justify-content: space-between;
+            margin-right: 0;
+        }
+        .mode-btn {
+            flex: 1;
+            justify-content: center;
+            padding: 5px 4px;
+            font-size: 0.78em;
+            gap: 3px;
+        }
+        .mode-btn svg {
+            display: none;
+        }
+    }
 </style>
 </head>
 <body>
