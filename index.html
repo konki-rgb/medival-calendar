@@ -934,6 +934,98 @@
         .modal-content .modal-actions button { flex: 1; min-height: 46px; }
         .auth-card input { font-size: 16px; }
     }
+  /* --- РЕЖИМ МЕРОПРИЯТИЙ НА УЧЕБНЫЙ ГОД --- */
+    .annual-events-board {
+        display: none;
+        padding: 24px 30px;
+        background: #fff;
+        flex-direction: column;
+        gap: 22px;
+    }
+    .annual-month-section {
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fcfdfe;
+    }
+    .annual-month-header {
+        background: linear-gradient(90deg, #1e3c72 0%, #2a5298 100%);
+        color: #fff;
+        padding: 8px 16px;
+        font-weight: 700;
+        font-size: 1.05em;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+    .annual-events-list {
+        display: flex;
+        flex-direction: column;
+        divide-y: 1px solid #e9ecef;
+    }
+    .annual-event-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #eef1f5;
+        background: #fff;
+        position: relative;
+    }
+    .annual-event-row:last-child {
+        border-bottom: none;
+    }
+    .annual-event-date {
+        min-width: 115px;
+        font-weight: 700;
+        color: #c2185b;
+        font-size: 0.95em;
+        flex-shrink: 0;
+    }
+    .annual-event-date span {
+        display: block;
+        font-size: 0.82em;
+        color: #6c757d;
+        font-weight: 600;
+    }
+    .annual-event-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .annual-event-title {
+        font-weight: 700;
+        font-size: 1.05em;
+        color: #1e3c72;
+    }
+    .annual-event-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        font-size: 0.86em;
+        color: #495057;
+        align-items: center;
+    }
+    .annual-vk-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #ebf3ff;
+        color: #0056b3;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 0.9em;
+    }
+    .annual-row-actions {
+        display: flex;
+        gap: 4px;
+    }
+    .exporting .annual-row-actions {
+        display: none !important;
+    }
 </style>
 </head>
 <body>
@@ -958,6 +1050,7 @@
             <div class="mode-switcher">
                 <button type="button" class="mode-btn active" id="modeScheduleBtn" onclick="setCalendarMode('schedule')">Расписание</button>
                 <button type="button" class="mode-btn" id="modeBirthdayBtn" onclick="setCalendarMode('birthdays')">
+                <button type="button" class="mode-btn" id="modeAnnualBtn" onclick="setCalendarMode('annual')">Мероприятия</button>
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; flex-shrink: 0;"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"></path><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"></path><path d="M2 21h20"></path><path d="M7 8v3"></path><path d="M12 8v3"></path><path d="M17 8v3"></path><path d="M7 4h.01"></path><path d="M12 4h.01"></path><path d="M17 4h.01"></path></svg>
     Дни рождения
 </button>
@@ -984,6 +1077,7 @@
             <button type="button" class="btn-ui btn-neutral" onclick="stepMonth(-1)" title="Предыдущий месяц" style="padding: 0 8px; height: 32px;">←</button>
             <select id="monthSelect" onchange="changeMonth()" style="height: 32px; padding: 4px 8px; border: 1px solid #ced4da; border-radius: 6px; font-weight: 600;"></select>
             <select id="yearSelect" onchange="changeMonth()" style="height: 32px; padding: 4px 6px; border: 1px solid #ced4da; border-radius: 6px; font-weight: 600;"></select>
+          <select id="academicYearSelect" onchange="changeAcademicYear()" style="display: none; height: 32px; padding: 4px 8px; border: 1px solid #ced4da; border-radius: 6px; font-weight: 600;"></select>
             <button type="button" class="btn-ui btn-neutral" onclick="stepMonth(1)" title="Следующий месяц" style="padding: 0 8px; height: 32px;">→</button>
         </div>
 
@@ -1091,6 +1185,12 @@
                 <button type="button" class="btn-ui btn-neutral" onclick="bulkAddBirthdays()">Вставить списком</button>
                 <button type="button" class="btn-ui btn-danger-outline" onclick="clearMonthBirthdays()">Очистить месяц</button>
             </div>
+          <!-- БЛОК ДЛЯ РЕЖИМА "МЕРОПРИЯТИЯ (УЧЕБНЫЙ ГОД)" -->
+<div id="annualControls" style="display: none; align-items: center; gap: 12px 16px; flex-wrap: wrap; width: 100%;">
+    <button type="button" class="btn-ui btn-primary" onclick="openAnnualModal()">Добавить мероприятие +</button>
+    <span style="font-size: 0.88em; color: #6c757d;">Отображаются мероприятия с сентября по август выбранного учебного года.</span>
+    <button type="button" class="btn-ui btn-danger-outline" style="margin-left: auto;" onclick="clearAcademicYearEvents()">Очистить учебный год</button>
+</div>
         </div>
     </div>
 
@@ -1198,6 +1298,7 @@
         <div class="day-header weekend-header">Сб</div>
         <div class="day-header weekend-header">Вс</div>
     </div>
+  <div class="annual-events-board" id="annualEventsBoard"></div>
     <div class="footer" id="calendarFooter">
         <div id="footerAddressesCol">
             <h3>Адреса:</h3>
@@ -1294,6 +1395,50 @@
         </div>
     </form>
 </div>
+<!-- МОДАЛЬНОЕ ОКНО МЕРОПРИЯТИЯ -->
+<div class="modal-overlay" id="annualModal">
+    <div class="modal-content" style="max-width: 440px;">
+        <h2 id="annualModalTitle" style="color: #1e3c72;">Новое мероприятие</h2>
+
+        <div style="display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px;">
+            <div class="form-group">
+                <label>Число:</label>
+                <input type="number" id="annDay" min="1" max="31" value="1">
+            </div>
+            <div class="form-group">
+                <label>Месяц:</label>
+                <select id="annMonth"></select>
+            </div>
+            <div class="form-group">
+                <label>Год:</label>
+                <select id="annYear"></select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Время (необязательно):</label>
+            <input type="text" id="annTime" placeholder="Например: 18:00 или 12:00–20:00">
+        </div>
+        <div class="form-group">
+            <label>Название мероприятия:</label>
+            <input type="text" id="annName" placeholder="Например: Осенний бал Медиваль">
+        </div>
+        <div class="form-group">
+            <label>Адрес / Площадка:</label>
+            <input type="text" id="annAddress" list="annAddressHints" placeholder="Выберите из списка или введите свой адрес">
+            <datalist id="annAddressHints"></datalist>
+        </div>
+        <div class="form-group">
+            <label>Ссылка на группу / пост ВК (или заметка):</label>
+            <input type="text" id="annLink" placeholder="https://vk.com...">
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeAnnualModal()">Отмена</button>
+            <button type="button" class="btn-save" onclick="saveAnnualModal()">Сохранить</button>
+        </div>
+    </div>
+</div>  
 </div>
 <script>
     // --- БЕЗОПАСНЫЙ ВЫВОД ДАННЫХ ---
@@ -1311,6 +1456,8 @@
     // --- БАЗА ДАННЫХ ---
     let events = JSON.parse(localStorage.getItem('calendarEvents')) || [];
     let birthdays = JSON.parse(localStorage.getItem('calendarBirthdays')) || [];
+  let annualEvents = JSON.parse(localStorage.getItem('calendarAnnualEvents')) || [];
+let currentAcademicStartYear = 2026; // Учебный год 2026/2027 (сентябрь 2026 - август 2027)
     let calendarMode = 'schedule'; // 'schedule' или 'birthdays'
 // --- АВТОНОМНОЕ ПОДКЛЮЧЕНИЕ К SUPABASE (С АВТОПРОДЛЕНИЕМ СЕССИИ) ---
     const SUPABASE_URL = 'https://fdpjvuvugtaisssuevow.supabase.co';
@@ -1440,7 +1587,7 @@ async function uploadBackground(input) {
     const origSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = function(key, val) {
         origSetItem(key, val);
-        if (['calendarEvents', 'calendarBirthdays', 'calendarAddresses', 'calendarDirections'].includes(key)) {
+        if (['calendarEvents', 'calendarBirthdays', 'calendarAddresses', 'calendarDirections', 'calendarAnnualEvents'].includes(key)) {
             syncToCloud();
         }
     };
@@ -1544,6 +1691,7 @@ async function uploadBackground(input) {
         return {
             events: mergeEvents(base.events, local.events, remote.events),
             birthdays: mergeEvents(base.birthdays, local.birthdays, remote.birthdays),
+            annualEvents: mergeEvents(base.annualEvents || [], local.annualEvents || [], remote.annualEvents || []),
             addresses: mergeItems(base.addresses, local.addresses, remote.addresses, a => a.short),
             directions: mergeItems(base.directions, local.directions, remote.directions, d => d.id),
             headerByMonth: mergeHeaders(base.headerByMonth, local.headerByMonth, remote.headerByMonth)
@@ -1551,11 +1699,10 @@ async function uploadBackground(input) {
     }
 
     function localSnapshot() {
-        return JSON.parse(JSON.stringify({
-            events, birthdays, addresses, directions, headerByMonth: cloudHeaderSettings || {}
+       return JSON.parse(JSON.stringify({
+            events, birthdays, annualEvents, addresses, directions, headerByMonth: cloudHeaderSettings || {}
         }));
     }
-
     function hasUnsavedChanges() {
         return cloudBase !== null && canon(localSnapshot()) !== canon(cloudBase);
     }
@@ -1585,10 +1732,11 @@ async function uploadBackground(input) {
 
     // Принимает версию из облака, сохраняя наши ещё не отправленные правки
     function adoptCloudRow(row) {
-        const { events: ev, birthdays: bd, addresses: ad, directions: di, headerByMonth, ...extra } = (row && row.data) || {};
+        const { events: ev, birthdays: bd, annualEvents: ae, addresses: ad, directions: di, headerByMonth, ...extra } = (row && row.data) || {};
         const remote = {
             events: normalizeItems(ev),
             birthdays: normalizeItems(bd),
+            annualEvents: normalizeItems(ae),
             addresses: Array.isArray(ad) ? ad : [],
             directions: Array.isArray(di) ? di : [],
             headerByMonth: headerByMonth || {}
@@ -1597,7 +1745,6 @@ async function uploadBackground(input) {
         let next;
         if (cloudBase) {
             next = mergeCalendar(cloudBase, local, remote);
-            // Отмена (Ctrl+Z) должна откатывать только наши действия, а не правки коллег
             undoStack = undoStack.map(step => ({
                 events: JSON.stringify(mergeEvents(local.events, JSON.parse(step.events), next.events)),
                 birthdays: JSON.stringify(mergeEvents(local.birthdays, JSON.parse(step.birthdays), next.birthdays))
@@ -1606,6 +1753,7 @@ async function uploadBackground(input) {
             next = {
                 events: Array.isArray(ev) ? remote.events : normalizeItems(local.events),
                 birthdays: Array.isArray(bd) ? remote.birthdays : normalizeItems(local.birthdays),
+                annualEvents: Array.isArray(ae) ? remote.annualEvents : normalizeItems(local.annualEvents),
                 addresses: remote.addresses.length ? remote.addresses : local.addresses,
                 directions: remote.directions.length ? remote.directions : local.directions,
                 headerByMonth: headerByMonth || local.headerByMonth
@@ -1618,6 +1766,7 @@ async function uploadBackground(input) {
 
         events = next.events;
         birthdays = next.birthdays;
+        annualEvents = next.annualEvents;
         addresses = next.addresses;
         directions = next.directions;
         cloudHeaderSettings = next.headerByMonth;
@@ -2100,8 +2249,12 @@ async function uploadBackground(input) {
             }
         }).then(canvas => {
             const link = document.createElement('a');
-            const prefix = calendarMode === 'birthdays' ? 'Дни_рождения' : 'Календарь';
-            link.download = `${prefix}_${monthNames[currentMonthIndex]}_${currentYear}.png`;
+            const prefix = calendarMode === 'birthdays'
+        ? `Дни_рождения_${monthNames[currentMonthIndex]}_${currentYear}`
+        : (calendarMode === 'annual'
+            ? `Мероприятия_${currentAcademicStartYear}-${currentAcademicStartYear + 1}`
+            : `Календарь_${monthNames[currentMonthIndex]}_${currentYear}`);
+    link.download = `${prefix}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
 
@@ -2361,8 +2514,11 @@ async function uploadBackground(input) {
    
     // --- УПРАВЛЕНИЕ ШАПКОЙ ---
     function getMonthKey() {
-        return `${calendarMode}-${currentYear}-${currentMonthIndex}`;
+    if (calendarMode === 'annual') {
+        return `annual-${currentAcademicStartYear}`;
     }
+    return `${calendarMode}-${currentYear}-${currentMonthIndex}`;
+}
 
     function saveMonthHeaderSetting(key, value) {
         // Показ сохранённых настроек — не правка, в облако ничего не пишем
@@ -2735,6 +2891,10 @@ async function uploadBackground(input) {
         });
     }
     function renderCalendar() {
+      if (calendarMode === 'annual') {
+        renderAnnualEvents();
+        return;
+    }
         grid.innerHTML = `
             <div class="day-header">Пн</div>
             <div class="day-header">Вт</div>
@@ -3395,22 +3555,44 @@ function deleteEvent(id, e) {
         alert(`Готово! В «${nextMonthName} ${nextYear}» добавлено занятий: ${addedCount}.`);
     }
 // --- РЕЖИМ ДНЕЙ РОЖДЕНИЯ ---
-    function setCalendarMode(mode) {
+   function setCalendarMode(mode) {
         calendarMode = mode;
         document.getElementById('modeScheduleBtn').classList.toggle('active', mode === 'schedule');
         document.getElementById('modeBirthdayBtn').classList.toggle('active', mode === 'birthdays');
+        document.getElementById('modeAnnualBtn').classList.toggle('active', mode === 'annual');
 
         document.getElementById('scheduleControls').style.display = mode === 'schedule' ? 'contents' : 'none';
         document.getElementById('birthdayControls').style.display = mode === 'birthdays' ? 'flex' : 'none';
+        document.getElementById('annualControls').style.display = mode === 'annual' ? 'flex' : 'none';
+
         document.getElementById('tabBtnDicts').style.display = mode === 'schedule' ? 'inline-flex' : 'none';
-        document.getElementById('eventsTabLabel').textContent = mode === 'schedule' ? 'События' : 'Дни рождения';
+        document.getElementById('eventsTabLabel').textContent =
+            mode === 'schedule' ? 'События' : (mode === 'birthdays' ? 'Дни рождения' : 'Мероприятия');
 
-        // Переключаемся на первую вкладку, чтобы сразу видеть форму добавления
+        // Переключаем навигацию: месяцы или учебный год
+        const isAnnual = mode === 'annual';
+        document.querySelectorAll('.toolbar-month-nav button, #monthSelect, #yearSelect').forEach(el => {
+            el.style.display = isAnnual ? 'none' : '';
+        });
+        document.getElementById('academicYearSelect').style.display = isAnnual ? 'inline-block' : 'none';
+
+        // Переключаем вид листа: сетка месяца или список на учебный год
+        document.getElementById('calendarGrid').style.display = isAnnual ? 'none' : 'grid';
+        document.getElementById('legendBlock').style.display = mode === 'schedule' ? 'flex' : 'none';
+        document.getElementById('calendarFooter').style.display = isAnnual ? 'none' : 'grid';
+        document.getElementById('annualEventsBoard').style.display = isAnnual ? 'flex' : 'none';
+
+        if (isAnnual) {
+            document.getElementById('currentMonthTitle').innerText = `Мероприятия ${currentAcademicStartYear}/${currentAcademicStartYear + 1}`;
+            renderAnnualEvents();
+        } else {
+            document.getElementById('currentMonthTitle').innerText = monthNames[currentMonthIndex];
+            renderCalendar();
+        }
+
         switchTab('events', document.getElementById('tabBtnEvents'));
-        loadHeaderSettings();        
-        renderCalendar();
+        loadHeaderSettings();
     }
-
     function addBirthday() {
         const day = parseInt(document.getElementById('bdayDayInput').value);
         const name = document.getElementById('bdayNameInput').value.trim();
@@ -3593,6 +3775,38 @@ function deleteEvent(id, e) {
     }    
 // --- КОПИРОВАНИЕ РАСПИСАНИЯ / ИМЕНИННИКОВ ТЕКСТОМ ДЛЯ СОЦСЕТЕЙ ---
     function copyScheduleAsText() {
+      if (calendarMode === 'annual') {
+        const academicMonthsOrder = [8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7];
+        const seasonEvents = annualEvents.filter(ev => isEventInAcademicYear(ev, currentAcademicStartYear));
+        if (seasonEvents.length === 0) {
+            alert('В этом учебном году мероприятий пока нет.');
+            return;
+        }
+        lines.push(`✨ Мероприятия студии «Медиваль» (${currentAcademicStartYear}/${currentAcademicStartYear + 1}):`);
+        academicMonthsOrder.forEach(mIdx => {
+            const targetYear = mIdx >= 8 ? currentAcademicStartYear : currentAcademicStartYear + 1;
+            const items = seasonEvents
+                .filter(ev => parseInt(ev.month, 10) === mIdx && parseInt(ev.year, 10) === targetYear)
+                .sort((a, b) => Number(a.day) - Number(b.day));
+            if (items.length === 0) return;
+
+            lines.push('');
+            lines.push(`📅 ${monthNames[mIdx].toUpperCase()} ${targetYear}:`);
+            items.forEach(ev => {
+                const timePart = ev.time ? ` (${ev.time})` : '';
+                const addrPart = ev.address ? ` — 📍 ${ev.address}` : '';
+                const linkPart = ev.link ? `\n   🔗 ${ev.link}` : '';
+                lines.push(`• ${ev.day} ${monthNamesRus[mIdx]}${timePart} — ${ev.name}${addrPart}${linkPart}`);
+            });
+        });
+        const resultText = lines.join('\n');
+        navigator.clipboard.writeText(resultText).then(() => {
+            const oldText = btn.textContent;
+            btn.textContent = '✓ Скопировано!';
+            setTimeout(() => { btn.textContent = oldText; }, 2000);
+        });
+        return;
+    }
         const btn = document.getElementById('copyTextBtn');
         const monthTitle = monthNames[currentMonthIndex];
         const monthGenitive = monthNamesRus[currentMonthIndex];
@@ -3717,9 +3931,231 @@ function deleteEvent(id, e) {
             closeEditModal();
         }
     });
-  
+ // --- ЛОГИКА РЕЖИМА «МЕРОПРИЯТИЯ (УЧЕБНЫЙ ГОД)» ---
+    let editingAnnualId = null;
+
+    function initAcademicYearSelector() {
+        const sel = document.getElementById('academicYearSelect');
+        if (!sel) return;
+        sel.innerHTML = '';
+        for (let y = 2025; y <= 2035; y++) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = `Уч. год ${y}/${y + 1} (Сен — Авг)`;
+            if (y === currentAcademicStartYear) opt.selected = true;
+            sel.appendChild(opt);
+        }
+    }
+
+    function changeAcademicYear() {
+        currentAcademicStartYear = parseInt(document.getElementById('academicYearSelect').value, 10);
+        document.getElementById('currentMonthTitle').innerText = `Мероприятия ${currentAcademicStartYear}/${currentAcademicStartYear + 1}`;
+        loadHeaderSettings();
+        renderAnnualEvents();
+    }
+
+    function isEventInAcademicYear(ev, startYear) {
+        const m = parseInt(ev.month, 10);
+        const y = parseInt(ev.year, 10);
+        // Сентябрь (8) .. Декабрь (11) относятся к startYear; Январь (0) .. Август (7) — к startYear + 1
+        return (y === startYear && m >= 8) || (y === startYear + 1 && m <= 7);
+    }
+
+    function renderAnnualEvents() {
+        const board = document.getElementById('annualEventsBoard');
+        if (!board) return;
+        board.innerHTML = '';
+
+        const shortWeekdays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+        // Порядок месяцев учебного года: Сентябрь (8) -> Август (7)
+        const academicMonthsOrder = [8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7];
+
+        const seasonEvents = annualEvents.filter(ev => isEventInAcademicYear(ev, currentAcademicStartYear));
+
+        if (seasonEvents.length === 0) {
+            board.innerHTML = `<div style="text-align: center; color: #6c757d; padding: 40px 20px; font-size: 1.05em;">
+                В учебном году <b>${currentAcademicStartYear}/${currentAcademicStartYear + 1}</b> мероприятий пока не добавлено.<br>
+                Нажмите <b>«Добавить мероприятие +»</b> в верхней панели.
+            </div>`;
+            return;
+        }
+
+        academicMonthsOrder.forEach(mIdx => {
+            const targetYear = mIdx >= 8 ? currentAcademicStartYear : currentAcademicStartYear + 1;
+            const monthItems = seasonEvents
+                .filter(ev => parseInt(ev.month, 10) === mIdx && parseInt(ev.year, 10) === targetYear)
+                .sort((a, b) => Number(a.day) - Number(b.day));
+
+            if (monthItems.length === 0) return;
+
+            const section = document.createElement('div');
+            section.className = 'annual-month-section';
+            section.innerHTML = `<div class="annual-month-header">${monthNames[mIdx]} ${targetYear}</div>`;
+
+            const list = document.createElement('div');
+            list.className = 'annual-events-list';
+
+            monthItems.forEach(ev => {
+                const wd = shortWeekdays[new Date(targetYear, mIdx, Number(ev.day)).getDay()];
+                const row = document.createElement('div');
+                row.className = 'annual-event-row';
+
+                let linkHtml = '';
+                if (ev.link) {
+                    const cleanLink = ev.link.replace(/^https?:\/\//i, '');
+                    const href = /^https?:\/\//i.test(ev.link) ? ev.link : 'https://' + ev.link;
+                    linkHtml = `<a class="annual-vk-badge" href="${href}" target="_blank" rel="noopener">🔗 ${cleanLink}</a>`;
+                }
+
+                row.innerHTML = `
+                    <div class="annual-event-date">
+                        ${ev.day} ${monthNamesRus[mIdx]}
+                        <span>${wd}${ev.time ? ' • ' + ev.time : ''}</span>
+                    </div>
+                    <div class="annual-event-info">
+                        <div class="annual-event-title">${ev.name}</div>
+                        <div class="annual-event-meta">
+                            ${ev.address ? `<span>📍 ${ev.address}</span>` : ''}
+                            ${linkHtml}
+                        </div>
+                    </div>
+                    <div class="annual-row-actions">
+                        <button type="button" class="action-btn edit-btn" onclick="openAnnualModal('${ev.id}')" title="Редактировать" style="width:24px;height:24px;border-radius:50%;border:1px solid #ced4da;background:#fff;cursor:pointer;">✎</button>
+                        <button type="button" class="action-btn delete-btn" onclick="deleteAnnualEvent('${ev.id}')" title="Удалить" style="width:24px;height:24px;border-radius:50%;border:1px solid #ced4da;background:#fff;cursor:pointer;">×</button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+
+            section.appendChild(list);
+            board.appendChild(section);
+        });
+    }
+
+    function openAnnualModal(id = null) {
+        editingAnnualId = id;
+        const titleEl = document.getElementById('annualModalTitle');
+        const mSelect = document.getElementById('annMonth');
+        const ySelect = document.getElementById('annYear');
+        const hints = document.getElementById('annAddressHints');
+
+        mSelect.innerHTML = '';
+        monthNames.forEach((name, idx) => {
+            const opt = document.createElement('option');
+            opt.value = idx;
+            opt.textContent = name;
+            mSelect.appendChild(opt);
+        });
+
+        ySelect.innerHTML = '';
+        for (let y = 2025; y <= 2036; y++) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y;
+            ySelect.appendChild(opt);
+        }
+
+        if (hints) {
+            hints.innerHTML = '';
+            addresses.forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = `${a.short} (${a.full})`;
+                hints.appendChild(opt);
+            });
+        }
+
+        if (id) {
+            const ev = annualEvents.find(item => String(item.id) === String(id));
+            if (!ev) return;
+            titleEl.textContent = 'Редактировать мероприятие';
+            document.getElementById('annDay').value = ev.day;
+            mSelect.value = ev.month;
+            ySelect.value = ev.year;
+            document.getElementById('annTime').value = ev.time || '';
+            document.getElementById('annName').value = ev.name || '';
+            document.getElementById('annAddress').value = ev.address || '';
+            document.getElementById('annLink').value = ev.link || '';
+        } else {
+            titleEl.textContent = 'Новое мероприятие';
+            document.getElementById('annDay').value = 1;
+            mSelect.value = 8; // Сентябрь по умолчанию
+            ySelect.value = currentAcademicStartYear;
+            document.getElementById('annTime').value = '';
+            document.getElementById('annName').value = '';
+            document.getElementById('annAddress').value = '';
+            document.getElementById('annLink').value = '';
+        }
+
+        document.getElementById('annualModal').classList.add('active');
+        setTimeout(() => document.getElementById('annName').focus(), 50);
+    }
+
+    function closeAnnualModal() {
+        document.getElementById('annualModal').classList.remove('active');
+        editingAnnualId = null;
+    }
+
+    function saveAnnualModal() {
+        const day = parseInt(document.getElementById('annDay').value, 10);
+        const month = document.getElementById('annMonth').value;
+        const year = parseInt(document.getElementById('annYear').value, 10);
+        const time = document.getElementById('annTime').value.trim();
+        const name = document.getElementById('annName').value.trim();
+        const address = document.getElementById('annAddress').value.trim();
+        const link = document.getElementById('annLink').value.trim();
+
+        if (!name) { alert('Введите название мероприятия!'); return; }
+        const daysInMonth = new Date(year, parseInt(month, 10) + 1, 0).getDate();
+        if (!day || day < 1 || day > daysInMonth) {
+            alert(`В выбранном месяце ${daysInMonth} дней!`);
+            return;
+        }
+
+        if (editingAnnualId) {
+            const ev = annualEvents.find(item => String(item.id) === String(editingAnnualId));
+            if (ev) {
+                ev.day = day;
+                ev.month = month.toString();
+                ev.year = year;
+                ev.time = time;
+                ev.name = name;
+                ev.address = address;
+                ev.link = link;
+            }
+        } else {
+            annualEvents.push({
+                id: Date.now() + Math.random(),
+                day: day,
+                month: month.toString(),
+                year: year,
+                time: time,
+                name: name,
+                address: address,
+                link: link
+            });
+        }
+
+        localStorage.setItem('calendarAnnualEvents', JSON.stringify(annualEvents));
+        closeAnnualModal();
+        renderAnnualEvents();
+    }
+
+    function deleteAnnualEvent(id) {
+        if (!confirm('Удалить это мероприятие?')) return;
+        annualEvents = annualEvents.filter(ev => String(ev.id) !== String(id));
+        localStorage.setItem('calendarAnnualEvents', JSON.stringify(annualEvents));
+        renderAnnualEvents();
+    }
+
+    function clearAcademicYearEvents() {
+        if (!confirm(`Удалить все мероприятия за учебный год ${currentAcademicStartYear}/${currentAcademicStartYear + 1}?`)) return;
+        annualEvents = annualEvents.filter(ev => !isEventInAcademicYear(ev, currentAcademicStartYear));
+        localStorage.setItem('calendarAnnualEvents', JSON.stringify(annualEvents));
+        renderAnnualEvents();
+    } 
 // ИНИЦИАЛИЗАЦИЯ
     initSelectors();
+  initAcademicYearSelector();
     renderDirections();
     renderAddresses();
     buildCalendarDays();
