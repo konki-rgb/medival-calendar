@@ -1026,6 +1026,37 @@
     .exporting .annual-row-actions {
         display: none !important;
     }
+  .mode-switcher {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .mode-btn {
+        font-family: inherit;
+        font-size: 0.84em;
+        font-weight: 700;
+        padding: 5px 10px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .annual-row-actions .annual-icon-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0 !important;
+        border-radius: 50%;
+        border: 1px solid #ced4da;
+        background: #fff;
+        font-size: 14px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .annual-row-actions .annual-icon-btn.edit { color: #007bff; }
+    .annual-row-actions .annual-icon-btn.edit:hover { background: #ebf3ff; }
+    .annual-row-actions .annual-icon-btn.del { color: #dc3545; font-size: 16px; }
+    .annual-row-actions .annual-icon-btn.del:hover { background: #fff0f3; }
 </style>
 </head>
 <body>
@@ -1047,13 +1078,13 @@
     <div class="toolbar-nav">
         <div style="display: flex; align-items: center; gap: 6px;">
             <!-- Переключатель режимов -->
-            <div class="mode-switcher">
+             <div class="mode-switcher">
                 <button type="button" class="mode-btn active" id="modeScheduleBtn" onclick="setCalendarMode('schedule')">Расписание</button>
                 <button type="button" class="mode-btn" id="modeBirthdayBtn" onclick="setCalendarMode('birthdays')">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"></path><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"></path><path d="M2 21h20"></path><path d="M7 8v3"></path><path d="M12 8v3"></path><path d="M17 8v3"></path><path d="M7 4h.01"></path><path d="M12 4h.01"></path><path d="M17 4h.01"></path></svg>
+                    Дни рождения
+                </button>
                 <button type="button" class="mode-btn" id="modeAnnualBtn" onclick="setCalendarMode('annual')">Мероприятия</button>
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; flex-shrink: 0;"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"></path><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"></path><path d="M2 21h20"></path><path d="M7 8v3"></path><path d="M12 8v3"></path><path d="M17 8v3"></path><path d="M7 4h.01"></path><path d="M12 4h.01"></path><path d="M17 4h.01"></path></svg>
-    Дни рождения
-</button>
             </div>
 
             <div class="toolbar-tabs">
@@ -4020,8 +4051,8 @@ function deleteEvent(id, e) {
                         </div>
                     </div>
                     <div class="annual-row-actions">
-                        <button type="button" class="action-btn edit-btn" onclick="openAnnualModal('${ev.id}')" title="Редактировать" style="width:24px;height:24px;border-radius:50%;border:1px solid #ced4da;background:#fff;cursor:pointer;">✎</button>
-                        <button type="button" class="action-btn delete-btn" onclick="deleteAnnualEvent('${ev.id}')" title="Удалить" style="width:24px;height:24px;border-radius:50%;border:1px solid #ced4da;background:#fff;cursor:pointer;">×</button>
+                        <button type="button" class="annual-icon-btn edit" onclick="openAnnualModal('${ev.id}')" title="Редактировать">✎</button>
+                        <button type="button" class="annual-icon-btn del" onclick="deleteAnnualEvent('${ev.id}')" title="Удалить">×</button>
                     </div>
                 `;
                 list.appendChild(row);
