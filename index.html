@@ -2308,14 +2308,14 @@ async function uploadBackground(input) {
         monthNames.forEach((name, index) => {
             const opt = document.createElement('option');
             opt.value = index;
-            opt.textContent = name;
+            name;
             if (index === currentMonthIndex) opt.selected = true;
             monthSelect.appendChild(opt);
         });
         for (let y = 2026; y <= 2036; y++) {
             const opt = document.createElement('option');
             opt.value = y;
-            opt.textContent = y;
+            y;
             if (y === currentYear) opt.selected = true;
             yearSelect.appendChild(opt);
         }
@@ -2329,7 +2329,7 @@ async function uploadBackground(input) {
         directions.forEach(dir => {
             const opt = document.createElement('option');
             opt.value = dir.id;
-            opt.textContent = `${dir.name} (${colorLabel(dir.color)})`;
+            `${dir.name} (${colorLabel(dir.color)})`;
             typeSelect.appendChild(opt);
         });
         if (selectedValue && directions.some(d => d.id === selectedValue)) {
@@ -3972,7 +3972,7 @@ function deleteEvent(id, e) {
         for (let y = 2025; y <= 2035; y++) {
             const opt = document.createElement('option');
             opt.value = y;
-            opt.textContent = `Уч. год ${y}/${y + 1} (Сен — Авг)`;
+            opt.textContent = `${y}/${y + 1}`;
             if (y === currentAcademicStartYear) opt.selected = true;
             sel.appendChild(opt);
         }
@@ -4079,7 +4079,7 @@ function deleteEvent(id, e) {
         });
 
         ySelect.innerHTML = '';
-        for (let y = 2025; y <= 2036; y++) {
+        for (let y = 2026; y <= 2036; y++) {
             const opt = document.createElement('option');
             opt.value = y;
             opt.textContent = y;
