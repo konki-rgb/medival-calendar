@@ -3624,9 +3624,10 @@ function deleteEvent(id, e) {
         // Переключаем навигацию: месяцы или учебный год
         const isAnnual = mode === 'annual';
         document.querySelectorAll('.toolbar-month-nav button, #monthSelect, #yearSelect').forEach(el => {
-            el.style.display = isAnnual ? 'none' : '';
+            el.style.display = isAnnual ? 'none' : 'inline-flex';
         });
-        document.getElementById('academicYearSelect').style.display = isAnnual ? 'inline-block' : 'none';
+        const acadSel = document.getElementById('academicYearSelect');
+        if (acadSel) acadSel.style.display = isAnnual ? 'inline-block' : 'none';
 
         // Переключаем вид листа: сетка месяца или список на учебный год
         document.getElementById('calendarGrid').style.display = isAnnual ? 'none' : 'grid';
